@@ -8,13 +8,15 @@ A multiplayer web implementation of the **Arkham Horror 2nd Edition** board game
 (Fantasy Flight, 2005 core set — no expansions). Cooperative, 1–8 players,
 server-authoritative.
 
-The project is in the **design stage**. There is no code yet — only the design
-documents in `docs/`. Read them before doing anything else:
+The project is early: **module scaffolding is in place, no rules are implemented
+yet**. Read the design docs before doing anything else:
 
 - `docs/01-rules-and-entities.md` — the distilled AH2e ruleset and the domain
   model we will implement.
 - `docs/02-architecture.md` — the technical architecture, module layout, and the
   milestone-1 build order.
+
+Phase 3 work happens on the `phase-1-scaffolding` branch (cut from `master`).
 
 ## Working process (the user's chosen sequence)
 
@@ -74,10 +76,27 @@ work (no Spring) and are where coding starts.
 
 ## Build & test commands
 
-None yet — no build tooling has been scaffolded. When it is:
+Backend — Gradle multi-project (Kotlin DSL), wrapper committed. Java 25 toolchain
+is **auto-provisioned** by the `foojay-resolver-convention` plugin, so any recent
+local JDK can launch the build. Kotlin 2.3 tops out at JVM target 25 — keep the
+Java and Kotlin targets equal or the JVM-target-consistency check fails.
 
-- Backend: `./gradlew check` runs engine + app tests; a single test via
-  `./gradlew :engine:test --tests 'FullyQualifiedTestName'`.
-- Frontend: `npm run test` (Vitest), `npm run build` (Vite).
+```bash
+./gradlew build                                              # compile + test everything
+./gradlew :engine:test                                       # one module
+./gradlew :engine:test --tests 'nl.yoink.arkham.engine.FooTest'   # one test
+./gradlew :app:bootRun                                       # run the app (needs PostgreSQL)
+```
 
-Update this section once the build files exist.
+Frontend (from `frontend/`): `npm install`, then `npm run dev` / `npm run build`
+(type-checks with vue-tsc) / `npm run test` (Vitest) / `npm run lint`.
+
+The `*SmokeTest` / `*.smoke.spec.ts` files exist only to prove the test stacks
+are wired — delete them as real tests land.
+
+## Conventions
+
+- Base package `nl.yoink.arkham`; version catalog in `gradle/libs.versions.toml`.
+- Shared subproject config (toolchain, JUnit Platform, Kotest) is in the root
+  `build.gradle.kts` `subprojects {}` block; module build files only declare
+  their own plugins and dependencies.
