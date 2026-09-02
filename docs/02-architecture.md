@@ -1,0 +1,383 @@
+# Arkham Horror — Architecture
+
+Phase 2. Builds on `01-rules-and-entities.md`. Locks in the technical design
+before we write code.
+
+**Milestone-1 decisions (confirmed):** Ancient One = **Yig**; **2** pre-selected
+investigators; card content = **schema + small playable subset** now, bulk
+transcription later; **real** final battle.
+
+---
+
+## 1. Guiding principles
+
+1. **Server-authoritative.** Clients render state and send *intents*. The server
+   is the only place rules are enforced and randomness happens.
+2. **The rules engine is a pure function.** `(GameState, Command) → (List<Event>,
+   GameState)`. No Spring, no I/O, no wall-clock, no `Random.nextInt()` outside a
+   seeded generator that lives *in* the state. This is what makes the ruleset
+   testable and games replayable.
+3. **Event-sourced games.** The event log is the source of truth; state is a
+   fold over events. Enables resume, replay, audit, and time-travel debugging.
+4. **Static content is data, not code.** Investigators, monsters, cards, the
+   board graph, Ancient Ones — all loaded from resource files into an immutable
+   registry, referenced by string id.
+5. **One game processes commands serially.** Per-game single-threaded execution
+   removes all in-game race conditions.
+
+---
+
+## 2. Module layout
+
+Gradle multi-project build (Kotlin DSL):
+
+```
+arkhamhorror/
+├── engine/          Pure Kotlin. No framework deps. The rulebook, as code.
+│   ├── model/           GameState, Investigator, Monster, Gate, Board, …
+│   ├── content/         Content registry + resource loaders (JSON)
+│   ├── command/         Command sealed hierarchy (player intents)
+│   ├── event/           Event sealed hierarchy (what happened)
+│   ├── rules/           Phase handlers, skill checks, combat, movement, …
+│   ├── prompt/          PendingPrompt hierarchy (what input is awaited)
+│   └── Engine.kt        step() / apply(command) entry points
+│
+├── app/             Spring Boot 4.1. Wiring, transport, persistence, lobby.
+│   ├── lobby/           Game creation, join, seat/ready, start
+│   ├── game/            GameSession actor, command intake, snapshot push
+│   ├── ws/              STOMP config, subscriptions, per-player redaction
+│   ├── rest/            REST controllers (lobby, game list, auth)
+│   ├── persistence/     JPA entities, event/snapshot repositories
+│   └── security/        Lightweight token-based player identity
+│
+├── contracts/       Shared DTO definitions + generated TypeScript types.
+│
+├── frontend/        Vue 3 + TS + Vite. Pinia store, STOMP client, board UI.
+│   ├── src/api/         REST + STOMP clients
+│   ├── src/stores/      Pinia: session, lobby, game
+│   ├── src/views/       LobbyView, GameView
+│   └── src/components/  BoardMap, InvestigatorPanel, PhaseTracker,
+│                        EncounterDialog, CombatDialog, CheckDialog, LogPanel
+│
+└── docs/
+```
+
+`engine` has **zero** dependencies beyond the Kotlin stdlib and a JSON library
+(kotlinx.serialization). `app` depends on `engine` and `contracts`. `frontend`
+consumes `contracts`' generated types.
+
+---
+
+## 3. The engine
+
+### 3.1 State shape
+
+```kotlin
+data class GameState(
+    val id: GameId,
+    val seed: Long,
+    val rng: RngState,                 // seeded, advances deterministically
+    val content: ContentRef,           // id of the loaded content set (version)
+    val phase: Phase,                  // UPKEEP | MOVEMENT | ARKHAM_ENCOUNTERS |
+                                       // OTHER_WORLD_ENCOUNTERS | MYTHOS |
+                                       // FINAL_BATTLE | GAME_OVER
+    val turn: Int,
+    val firstPlayerSeat: Int,
+    val activeSeat: Int,               // whose sub-turn within the phase
+    val phaseProgress: PhaseProgress,  // per-phase bookkeeping (seats done, …)
+    val investigators: List<InvestigatorState>,
+    val board: BoardState,             // gates, monsters, clues, markers per area
+    val doomTrack: DoomTrack,
+    val terrorLevel: Int,
+    val outskirts: List<MonsterId>,
+    val sky: List<MonsterId>,
+    val monsterCup: List<MonsterId>,   // order hidden from clients
+    val gateStack: List<GateMarkerId>, // order hidden
+    val decks: Decks,                  // draw/discard piles; order hidden
+    val activeEnvironment: MythosCardId?,
+    val activeRumor: RumorState?,
+    val awaiting: PendingPrompt?,       // null ⇒ engine can auto-advance
+    val outcome: Outcome?,             // null until GAME_OVER
+)
+```
+
+Everything is an immutable `data class`. A "reducer" copies with changes.
+
+### 3.2 Command / Event / Prompt
+
+- **Command** — a player intent, always tagged with the acting `seat`. Examples:
+  `AdjustSliders`, `DeclareMovementPath`, `PickUpClues`, `EnterGate`,
+  `ChooseFightOrEvade`, `DeclareCombatItems`, `SpendClueOnCheck`,
+  `StopSpendingClues`, `AttemptCloseGate`, `SealWithClues`, `SealWithElderSign`,
+  `EndPhaseAction`, `CastSpell`, `TradeItems`, `FinalBattleAttack`.
+- **Event** — an immutable fact. `GateOpened`, `DoomAdvanced`, `MonsterSpawned`,
+  `MonsterMoved`, `CheckRolled(dice, successes)`, `SanityLost`, `GateClosed`,
+  `TerrorRose`, `InvestigatorDevoured`, `PhaseAdvanced`, `AncientOneAwakened`,
+  `GameEnded`. Events carry *resolved* values (dice already rolled) so replay is
+  deterministic without re-rolling.
+- **PendingPrompt** — describes required input: the `seat`, a discriminated
+  `type`, and the legal option space (e.g. `MovementPrompt(seat, pointsLeft,
+  reachable: Set<AreaId>)`, `FightOrEvadePrompt(seat, monsterId, canFlee)`,
+  `SpendCluePrompt(seat, checkId, cluesAvailable)`,
+  `SliderPrompt(seat, focus, currentSliders)`).
+
+### 3.3 The loop
+
+```kotlin
+object Engine {
+    /** Advance until input is required or the game ends. */
+    tailrec fun run(s: GameState, sink: MutableList<Event>): GameState =
+        if (s.awaiting != null || s.phase == Phase.GAME_OVER) s
+        else run(step(s, sink), sink)
+
+    /** Exactly one automatic transition (spawn a monster, move to next seat,
+        roll the Mythos card, …). */
+    fun step(s: GameState, sink: MutableList<Event>): GameState
+
+    /** Validate a player command against s.awaiting, apply it, then run(). */
+    fun apply(s: GameState, cmd: Command): Result<GameState>
+}
+```
+
+`apply` rejects a command that doesn't match `awaiting` (wrong seat, illegal
+option, stale). On success it emits events, clears/replaces `awaiting`, and calls
+`run` to fast-forward through all automatic steps until the next decision point.
+
+### 3.4 Randomness
+
+`RngState` wraps a splittable PRNG (e.g. a small xoshiro/`SplittableRandom`-style
+implementation kept in-tree so it's identical on replay). Every draw/roll pulls
+from `state.rng` and stores the advanced state back. Given `seed` + the command
+list, the entire game is reproducible — the backbone of scenario tests.
+
+### 3.5 Content registry
+
+```
+engine/src/main/resources/content/base/
+├── board.json           areas, edges (with black/white arrows), neighborhoods,
+│                         Other Worlds (+ encounter symbols), city-limits
+├── investigators.json    stats, sliders, focus, home, fixed/random possessions
+├── monsters.json         both marker sides + abilities
+├── ancient-ones.json     Yig (+ schema for the rest)
+├── gate-markers.json     16 markers: Other World + close modifier + dimension
+├── mythos.json           subset now; schema supports full deck
+├── locations/*.json      9 neighborhood decks (subset now)
+├── gate-encounters.json  (subset now)
+└── cards/*.json          common/unique/spell/skill/ally (subset now)
+```
+
+Loaded once at startup, validated against schema, exposed as an immutable
+`Content` object. A `contentVersion` string is stored on the game so an
+in-progress game keeps its content even if files change.
+
+Card **effects** that can't be pure data (branching encounters, "a gate
+appears") are expressed as a small interpreted effect DSL, or — for the initial
+subset — registered Kotlin handlers keyed by card id. The DSL can come later; the
+handler map is enough for milestone 1.
+
+---
+
+## 4. The app layer
+
+### 4.1 GameSession — the per-game actor
+
+Each active game is owned by one `GameSession` that serializes all mutation:
+
+```
+incoming Command ─▶ [ bounded channel ] ─▶ single consumer coroutine
+                                              │  Engine.apply(state, cmd)
+                                              │  persist events (+ snapshot every N)
+                                              ▼
+                                     redact & broadcast snapshot
+```
+
+Implemented with a Kotlin coroutine + `Channel`, or a single-thread executor.
+Sessions live in an in-memory `GameSessionRegistry`; an idle session is
+evicted and rehydrated from the event log on next access.
+
+### 4.2 Persistence (PostgreSQL)
+
+| table | purpose |
+|-------|---------|
+| `game` | id, status, seed, content_version, ancient_one, created/updated |
+| `game_player` | game_id, seat, user_id, investigator_id, connected |
+| `game_event` | game_id, seq (PK with game_id), type, payload `jsonb`, at |
+| `game_snapshot` | game_id, thru_seq, state `jsonb` — periodic fold cache |
+| `app_user` | id, display_name, token_hash |
+
+Rehydration: load latest snapshot ≤ target seq, fold remaining events. Snapshot
+every ~25 events and on graceful shutdown.
+
+### 4.3 Transport
+
+- **REST** (`/api`): register/login (name + token), create game, list/join
+  games, lobby seat/ready/investigator selection, start game, fetch a full
+  snapshot (reconnect).
+- **STOMP over WebSocket** (`/ws`, SockJS fallback):
+  - subscribe `/topic/game/{id}` → receives redacted `GameSnapshot` + `Event[]`
+    deltas.
+  - send `/app/game/{id}/command` → a `Command` envelope.
+  - subscribe `/user/queue/errors` → command rejections.
+  - lobby updates on `/topic/lobby` and `/topic/game/{id}/lobby`.
+
+### 4.4 Redaction
+
+Arkham Horror is open-information *except* the order of face-down decks and the
+monster cup. The redactor projects `GameState` → `GameSnapshot` by replacing
+`monsterCup`, `gateStack`, and each deck's draw pile with **counts only**.
+Everything else (all investigators' items, clues, positions) is sent to everyone.
+
+### 4.5 Identity
+
+Milestone 1: a player POSTs a display name, gets an opaque token (stored
+client-side), which maps to an `app_user`. Token in the STOMP `CONNECT` header.
+No passwords/OAuth yet; the seam is there to add Spring Security later.
+
+### 4.6 Worked example — the Mythos phase
+
+The Mythos phase is **entirely engine-controlled**. The `GameSession` never
+"runs" the phase; it just pumps `run()` and relays whatever `run()` blocks on.
+Every draw and roll comes from the seeded RNG inside `GameState`, so the whole
+phase replays identically from the event log. The engine only pauses where the
+rulebook hands a decision to a player — a `PendingPrompt` targeted at a specific
+seat (usually the first player).
+
+Prompt points that can arise during Mythos:
+
+- **Monster surge** placement when the number to place exceeds the monster limit
+  ("players decide", else first player).
+- **Clue token** on a location holding more than one investigator (they decide
+  who takes it, else first player).
+- **Timing conflicts** between simultaneous effects (first player decides).
+- **Card effects** (some Headlines / Rumors) that require a target or choice.
+
+If none of these apply, the phase resolves in a single unbroken `run()` and
+flows straight into the next turn's Upkeep.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C1 as First player (client)
+    participant CN as Other clients
+    participant GS as GameSession (per-game actor)
+    participant ENG as Engine (pure fn)
+    participant DB as Event log / snapshots
+
+    Note over GS,ENG: Phase IV done → step() sets phase = MYTHOS, awaiting = null
+
+    GS->>ENG: run(state)
+    activate ENG
+    ENG->>ENG: step: draw Mythos card from state.rng → MythosCardDrawn
+    ENG->>ENG: step: target location has no gate & no elder sign
+    ENG->>ENG: DoomAdvanced ×(open gates)
+    alt doom track now full
+        ENG->>ENG: AncientOneAwakened → phase = FINAL_BATTLE (Mythos aborts)
+    end
+    ENG->>ENG: GateOpened (gate marker drawn; clue tokens here discarded)
+    ENG->>ENG: MonsterSpawned from cup — routed to Outskirts if over monster limit
+    alt Outskirts over its cap
+        ENG->>ENG: OutskirtsPurged + TerrorRose
+    end
+    ENG->>ENG: step: place clue token on the card's clue location
+    Note right of ENG: two investigators stand there → decision required
+    ENG-->>GS: state (awaiting = ClaimCluePrompt, seat set)
+    deactivate ENG
+
+    GS->>DB: append events (MythosCardDrawn … CluePlaced)
+    GS->>DB: write snapshot if seq % N == 0
+    GS-->>C1: redacted GameSnapshot + event deltas
+    GS-->>CN: redacted GameSnapshot + event deltas
+
+    C1->>GS: Command ClaimClue(seat)
+    GS->>ENG: apply(state, ClaimClue)
+    activate ENG
+    ENG->>ENG: validate vs state.awaiting → ClueClaimed
+    ENG->>ENG: run() → step: move monsters (card's black/white boxes + board graph)
+    loop each listed monster
+        ENG->>ENG: MonsterMoved (normal · fast ×2 · flying → Sky · unique · stationary skipped)
+    end
+    ENG->>ENG: step: activate card effect (Headline | Environment | Rumor)
+    alt effect needs a choice
+        ENG-->>GS: state (awaiting = effect-specific prompt)
+    else no choice
+        ENG->>ENG: PhaseAdvanced → turn++, First Player marker passes, phase = UPKEEP
+        ENG-->>GS: state (awaiting = first Upkeep prompt)
+    end
+    deactivate ENG
+
+    GS->>DB: append events
+    GS-->>C1: redacted GameSnapshot + event deltas
+    GS-->>CN: redacted GameSnapshot + event deltas
+```
+
+---
+
+## 5. Frontend
+
+- **Vue 3** (`<script setup>`, Composition API), **TypeScript**, **Vite**,
+  **Pinia**, **Vue Router**.
+- **Stores**: `session` (token, user), `lobby` (open games, current lobby),
+  `game` (current `GameSnapshot`, event feed, derived helpers like
+  `isMyPrompt`).
+- **STOMP client** (`@stomp/stompjs`) wraps subscribe/reconnect; on reconnect it
+  refetches a full snapshot via REST then resumes the topic.
+- **Rendering**: the board is an SVG scene positioned from `board.json`
+  coordinates — areas are hit-targets, with gate/monster/clue/marker glyphs
+  layered on top. No board image needed initially; a schematic map is fine.
+- **Interaction**: the UI is **prompt-driven** — it reads `snapshot.awaiting`,
+  and if it targets the local seat it renders the matching dialog/affordance
+  (movement highlights, `CombatDialog`, `CheckDialog` with a "spend clue?" step).
+  When nothing is awaited from this client, it shows a read-only "waiting on
+  {player} / phase resolving" state.
+- **Types**: `contracts` emits `.d.ts` from the Kotlin DTOs (kotlinx-serialization
+  schema → TS) so the wire format can't drift.
+
+---
+
+## 6. Testing strategy
+
+| layer | tools | what |
+|-------|-------|------|
+| **engine** | JUnit 5 + Kotest assertions | Unit tests per rule (skill-check math, evade/horror/combat, slider/focus limits, monster movement per type, monster limit → Outskirts → terror, doom/awaken thresholds, close/seal, victory A/B/C). |
+| **engine scenarios** | JUnit 5, fixed seed | Scripted full games: a list of `Command`s + seed, asserting the event stream and final `Outcome`. E.g. "2 investigators close 6 gates → win B", "doom fills → final battle → pooled successes → win C", "all devoured → loss". |
+| **engine properties** | Kotest property | Dice distribution sanity; "no sequence of legal commands leaves `awaiting` and `phase` inconsistent"; event fold is total. |
+| **app** | `@SpringBootTest`, Testcontainers PG | Persistence round-trip (event log → rehydrate → identical state), snapshot cache correctness, REST lobby flow, one STOMP integration test (join → command → broadcast), redaction (no hidden deck order on the wire). |
+| **frontend** | Vitest + Vue Testing Library | Store reducers, `isMyPrompt` logic, dialog rendering per prompt type, STOMP client reconnect→refetch. |
+| **e2e** | Playwright (1 happy path) | Two browser contexts: create + join a game, take a turn each, see synchronized state. |
+
+CI: `./gradlew check` (engine + app) and `npm run test` + `npm run build`
+(frontend) on every push.
+
+---
+
+## 7. Milestone-1 build order (feeds Phase 3)
+
+1. **`engine` skeleton** — `GameState`, `Phase`, RNG, content loader, `board.json`
+   for the full map, `Engine.step/apply/run` plumbing with an empty rule set.
+2. **Skill-check core** + `CheckDialog` contract — the most reused mechanic.
+3. **Setup + Upkeep + Movement** phases (Arkham + Other World movement, delayed,
+   sliders/focus, clue pickup).
+4. **Mythos phase** — gate open, doom advance, monster spawn, monster limit /
+   Outskirts / terror, monster movement (all 5 types), surge.
+5. **Encounters** — Arkham (location decks, subset) + Other World (gate deck,
+   subset); draw-through, explore, return.
+6. **Combat & evade** — horror → fight/flee → damage, trophies, weapons/spells,
+   status fates (insane/unconscious/LiTaS/devoured).
+7. **Close / seal gates**, dimension-symbol cleanup, **victory A & B**.
+8. **Awaken conditions** + **final battle** + **victory C / defeat**.
+9. **`app`** — persistence, `GameSession`, REST lobby, STOMP, redaction.
+10. **`frontend`** — session/lobby, board render, prompt-driven game view.
+11. **Yig + 2 investigators + playable card subset** as `content/base`.
+12. **e2e happy path**, CI.
+
+Steps 1–8 are pure `engine` with tests and need no framework — that's where we
+start writing code.
+
+---
+
+## 8. Deferred (post-milestone-1)
+
+Interpreted effect DSL for cards; full deck transcription; remaining Ancient Ones
+& their powers/battles; expansions; richer auth (OAuth/Spring Security);
+spectator mode; reconnect-time animation of missed events; board artwork;
+per-player undo/redo of *pending* (uncommitted) sub-choices.
