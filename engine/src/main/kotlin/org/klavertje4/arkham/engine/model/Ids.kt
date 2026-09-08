@@ -1,0 +1,40 @@
+package org.klavertje4.arkham.engine.model
+
+/**
+ * Typed identifiers. All are thin wrappers over [String] (or [java.util.UUID]
+ * rendered to string) so ids can never be crossed at a call site — an [AreaId]
+ * is not assignable where a [MonsterId] is expected.
+ *
+ * Content ids (`AreaId`, `NeighborhoodId`, `OtherWorldId`, …) are the stable
+ * string keys used in the JSON content files. Runtime ids (`GameId`) are minted
+ * per game.
+ */
+
+@JvmInline
+value class GameId(val value: String)
+
+@JvmInline
+value class AreaId(val value: String)
+
+@JvmInline
+value class NeighborhoodId(val value: String)
+
+@JvmInline
+value class OtherWorldId(val value: String)
+
+@JvmInline
+value class InvestigatorId(val value: String)
+
+@JvmInline
+value class MonsterId(val value: String)
+
+@JvmInline
+value class GateMarkerId(val value: String)
+
+/**
+ * Identifies a loaded, immutable content set (e.g. `"base@0.1"`). Stored on
+ * [GameState] so an in-progress game keeps its content even if the resource
+ * files change underneath it.
+ */
+@JvmInline
+value class ContentVersion(val value: String)

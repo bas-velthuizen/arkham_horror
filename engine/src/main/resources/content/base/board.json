@@ -1,0 +1,147 @@
+{
+  "version": "base@0.1",
+
+  "review": [
+    "Location↔neighborhood assignment and location names are transcribed from the Arkham Horror 2e wiki and should be correct.",
+    "Other World names and encounter symbols are from the wiki's Other World colour table.",
+    "STABILITY FLAGS ARE BEST-EFFORT. AH2e base has 11 unstable (red-diamond) locations; this file currently marks 10. Verify every location against the green/red diamond printed on the board and fix, including finding the 11th.",
+    "STREET CONNECTIONS ARE BEST-EFFORT. The street-to-street adjacency below is a reconstruction, not read off the board. Verify each pair against the yellow movement lines.",
+    "MONSTER-MOVEMENT ARROWS ARE NOT TRANSCRIBED YET. Every 'arrowToStreet' and 'arrowsFromA/B' is empty. Fill these from the black/white arrows printed on each location and street area (needed for Mythos-phase monster movement, build-order step 4).",
+    "Other World area1<->area2 adjacency and the 'return to Arkham from area 2' rule are handled in code, not as edges."
+  ],
+
+  "cityLimits": [
+    { "id": "sky", "name": "The Sky", "kind": "SKY" },
+    { "id": "outskirts", "name": "The Outskirts", "kind": "OUTSKIRTS" },
+    { "id": "lost-in-time-and-space", "name": "Lost in Time and Space", "kind": "LOST_IN_TIME_AND_SPACE" }
+  ],
+
+  "neighborhoods": [
+    {
+      "id": "northside",
+      "name": "Northside",
+      "locationDeckId": "northside",
+      "street": { "id": "northside-street", "name": "Northside" },
+      "locations": [
+        { "id": "curiositie-shoppe", "name": "Curiositie Shoppe", "stability": "STABLE" },
+        { "id": "newspaper", "name": "Newspaper", "stability": "STABLE" },
+        { "id": "train-station", "name": "Train Station", "stability": "STABLE" }
+      ]
+    },
+    {
+      "id": "downtown",
+      "name": "Downtown",
+      "locationDeckId": "downtown",
+      "street": { "id": "downtown-street", "name": "Downtown" },
+      "locations": [
+        { "id": "arkham-asylum", "name": "Arkham Asylum", "stability": "STABLE" },
+        { "id": "bank-of-arkham", "name": "Bank of Arkham", "stability": "STABLE" },
+        { "id": "independence-square", "name": "Independence Square", "stability": "UNSTABLE" }
+      ]
+    },
+    {
+      "id": "easttown",
+      "name": "Easttown",
+      "locationDeckId": "easttown",
+      "street": { "id": "easttown-street", "name": "Easttown" },
+      "locations": [
+        { "id": "hibbs-roadhouse", "name": "Hibb's Roadhouse", "stability": "UNSTABLE" },
+        { "id": "police-station", "name": "Police Station", "stability": "STABLE" },
+        { "id": "velmas-diner", "name": "Velma's Diner", "stability": "STABLE" }
+      ]
+    },
+    {
+      "id": "rivertown",
+      "name": "Rivertown",
+      "locationDeckId": "rivertown",
+      "street": { "id": "rivertown-street", "name": "Rivertown" },
+      "locations": [
+        { "id": "black-cave", "name": "Black Cave", "stability": "UNSTABLE" },
+        { "id": "general-store", "name": "General Store", "stability": "STABLE" },
+        { "id": "graveyard", "name": "Graveyard", "stability": "UNSTABLE" }
+      ]
+    },
+    {
+      "id": "merchant-district",
+      "name": "Merchant District",
+      "locationDeckId": "merchant-district",
+      "street": { "id": "merchant-district-street", "name": "Merchant District" },
+      "locations": [
+        { "id": "river-docks", "name": "River Docks", "stability": "STABLE" },
+        { "id": "the-unnamable", "name": "The Unnamable", "stability": "UNSTABLE" },
+        { "id": "unvisited-isle", "name": "Unvisited Isle", "stability": "UNSTABLE" }
+      ]
+    },
+    {
+      "id": "miskatonic-university",
+      "name": "Miskatonic University",
+      "locationDeckId": "miskatonic-university",
+      "street": { "id": "miskatonic-university-street", "name": "Miskatonic University" },
+      "locations": [
+        { "id": "administration-building", "name": "Administration Building", "stability": "STABLE" },
+        { "id": "library", "name": "Library", "stability": "STABLE" },
+        { "id": "science-building", "name": "Science Building", "stability": "UNSTABLE" }
+      ]
+    },
+    {
+      "id": "french-hill",
+      "name": "French Hill",
+      "locationDeckId": "french-hill",
+      "street": { "id": "french-hill-street", "name": "French Hill" },
+      "locations": [
+        { "id": "silver-twilight-lodge", "name": "Silver Twilight Lodge", "stability": "STABLE" },
+        { "id": "the-witch-house", "name": "The Witch House", "stability": "UNSTABLE" }
+      ]
+    },
+    {
+      "id": "uptown",
+      "name": "Uptown",
+      "locationDeckId": "uptown",
+      "street": { "id": "uptown-street", "name": "Uptown" },
+      "locations": [
+        { "id": "st-marys-hospital", "name": "St. Mary's Hospital", "stability": "STABLE" },
+        { "id": "woods", "name": "Woods", "stability": "UNSTABLE" },
+        { "id": "ye-olde-magick-shoppe", "name": "Ye Olde Magick Shoppe", "stability": "STABLE" }
+      ]
+    },
+    {
+      "id": "southside",
+      "name": "Southside",
+      "locationDeckId": "southside",
+      "street": { "id": "southside-street", "name": "Southside" },
+      "locations": [
+        { "id": "historical-society", "name": "Historical Society", "stability": "UNSTABLE" },
+        { "id": "mas-boarding-house", "name": "Ma's Boarding House", "stability": "STABLE" },
+        { "id": "south-church", "name": "South Church", "stability": "STABLE" }
+      ]
+    }
+  ],
+
+  "otherWorlds": [
+    { "id": "abyss", "name": "Abyss", "encounterSymbols": ["BLUE", "RED"] },
+    { "id": "another-dimension", "name": "Another Dimension", "encounterSymbols": ["BLUE", "GREEN", "RED", "YELLOW"] },
+    { "id": "city-of-the-great-race", "name": "City of the Great Race", "encounterSymbols": ["GREEN", "YELLOW"] },
+    { "id": "great-hall-of-celeano", "name": "Great Hall of Celeano", "encounterSymbols": ["BLUE", "GREEN"] },
+    { "id": "plateau-of-leng", "name": "Plateau of Leng", "encounterSymbols": ["GREEN", "RED"] },
+    { "id": "rlyeh", "name": "R'lyeh", "encounterSymbols": ["RED", "YELLOW"] },
+    { "id": "the-dreamlands", "name": "The Dreamlands", "encounterSymbols": ["BLUE", "GREEN", "RED", "YELLOW"] },
+    { "id": "yuggoth", "name": "Yuggoth", "encounterSymbols": ["BLUE", "YELLOW"] }
+  ],
+
+  "streetConnections": [
+    { "a": "northside-street", "b": "downtown-street" },
+    { "a": "northside-street", "b": "merchant-district-street" },
+    { "a": "merchant-district-street", "b": "rivertown-street" },
+    { "a": "merchant-district-street", "b": "miskatonic-university-street" },
+    { "a": "downtown-street", "b": "easttown-street" },
+    { "a": "downtown-street", "b": "miskatonic-university-street" },
+    { "a": "downtown-street", "b": "southside-street" },
+    { "a": "easttown-street", "b": "rivertown-street" },
+    { "a": "easttown-street", "b": "uptown-street" },
+    { "a": "rivertown-street", "b": "french-hill-street" },
+    { "a": "miskatonic-university-street", "b": "french-hill-street" },
+    { "a": "miskatonic-university-street", "b": "uptown-street" },
+    { "a": "french-hill-street", "b": "southside-street" },
+    { "a": "uptown-street", "b": "southside-street" }
+  ]
+}
