@@ -16,8 +16,6 @@ yet**. Read the design docs before doing anything else:
 - `docs/02-architecture.md` — the technical architecture, module layout, and the
   milestone-1 build order.
 
-Phase 3 work happens on the `phase-1-scaffolding` branch (cut from `master`).
-
 ## Working process (the user's chosen sequence)
 
 1. Rules & entities  →  2. Architecture  →  3. Code + tests.
