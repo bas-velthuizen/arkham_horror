@@ -1,4 +1,4 @@
-package nl.yoink.arkham.engine
+package org.klavertje4.arkham.engine
 
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test

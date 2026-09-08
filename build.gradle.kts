@@ -15,7 +15,7 @@ val javaToolchainVersion = 25
 val junitBomVersion = libs.versions.junit.get()
 
 subprojects {
-    group = "nl.yoink.arkham"
+    group = "org.klavertje4.arkham"
     version = "0.1.0-SNAPSHOT"
 
     repositories {

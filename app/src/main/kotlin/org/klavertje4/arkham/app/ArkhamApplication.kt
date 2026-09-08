@@ -1,4 +1,4 @@
-package nl.yoink.arkham.app
+package org.klavertje4.arkham.app
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication

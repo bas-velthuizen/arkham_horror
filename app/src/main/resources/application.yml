@@ -26,4 +26,4 @@ management:
 
 logging:
   level:
-    nl.yoink.arkham: DEBUG
+    org.klavertje4.arkham: DEBUG

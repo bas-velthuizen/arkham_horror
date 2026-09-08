@@ -84,7 +84,7 @@ Java and Kotlin targets equal or the JVM-target-consistency check fails.
 ```bash
 ./gradlew build                                              # compile + test everything
 ./gradlew :engine:test                                       # one module
-./gradlew :engine:test --tests 'nl.yoink.arkham.engine.FooTest'   # one test
+./gradlew :engine:test --tests 'org.klavertje4.arkham.engine.FooTest'   # one test
 ./gradlew :app:bootRun                                       # run the app (needs PostgreSQL)
 ```
 
@@ -96,7 +96,7 @@ are wired — delete them as real tests land.
 
 ## Conventions
 
-- Base package `nl.yoink.arkham`; version catalog in `gradle/libs.versions.toml`.
+- Base package `org.klavertje4.arkham`; version catalog in `gradle/libs.versions.toml`.
 - Shared subproject config (toolchain, JUnit Platform, Kotest) is in the root
   `build.gradle.kts` `subprojects {}` block; module build files only declare
   their own plugins and dependencies.

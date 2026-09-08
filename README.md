@@ -30,7 +30,7 @@ A multiplayer web implementation of the **Arkham Horror 2nd Edition** board game
 ```bash
 ./gradlew build                 # compile + test all modules
 ./gradlew :engine:test          # test one module
-./gradlew :engine:test --tests 'nl.yoink.arkham.engine.SomeTest'   # one test
+./gradlew :engine:test --tests 'org.klavertje4.arkham.engine.SomeTest'   # one test
 ./gradlew :app:bootRun          # run the Spring Boot app (needs PostgreSQL)
 ```
 
