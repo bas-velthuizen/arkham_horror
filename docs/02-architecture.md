@@ -271,7 +271,7 @@ sequenceDiagram
     ENG->>ENG: step: target location has no gate & no elder sign
     ENG->>ENG: DoomAdvanced (open gates)
     alt doom track now full
-        ENG->>ENG: AncientOneAwakened → phase = FINAL_BATTLE *(Mythos aborts)
+        ENG->>ENG: AncientOneAwakened → phase = FINAL_BATTLE (Mythos aborts)
     end
     ENG->>ENG: GateOpened (gate marker drawn: clue tokens here discarded)
     ENG->>ENG: MonsterSpawned from cup — routed to Outskirts if over monster limit
