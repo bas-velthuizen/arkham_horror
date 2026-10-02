@@ -189,7 +189,9 @@ End of turn: pass the First Player marker left.
 - A die is a **success** on 5–6 (**4–6 if Blessed**, **only 6 if Cursed**).
 - Pass if successes ≥ **difficulty** (default 1).
 - **Clue token**: spend one at a time after the roll (pass or fail) to roll one
-  extra die; a success adds to the total.
+  extra die; a success adds to the total. (The engine offers this only while the
+  check is still failing, unless extra successes count; see
+  `02-architecture.md` §3.6.)
 - **Special checks** reuse a base skill: **Evade** (Sneak), **Horror** (Will),
   **Combat** (Fight), **Spell** (Lore). Bonuses to the base skill apply; bonuses
   to only the special check don't apply to the base skill.

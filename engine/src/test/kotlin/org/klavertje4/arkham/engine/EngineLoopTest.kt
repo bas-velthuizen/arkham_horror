@@ -3,6 +3,7 @@ package org.klavertje4.arkham.engine
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import org.klavertje4.arkham.engine.TestGames.investigator
 import org.klavertje4.arkham.engine.command.EndPhaseAction
 import org.klavertje4.arkham.engine.event.Event
 import org.klavertje4.arkham.engine.event.FirstPlayerPassed
@@ -18,7 +19,7 @@ class EngineLoopTest {
     private fun newGame(seed: Long = 1L, seats: Int = 3) = Engine.newGame(
         id = GameId("test"),
         seed = seed,
-        seatCount = seats,
+        investigators = List(seats) { investigator() },
         content = ContentVersion("base@0.1"),
     )
 

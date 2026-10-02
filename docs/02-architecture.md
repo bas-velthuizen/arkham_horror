@@ -85,7 +85,8 @@ data class GameState(
     val firstPlayerSeat: Int,
     val activeSeat: Int,               // whose sub-turn within the phase
     val phaseProgress: PhaseProgress,  // per-phase bookkeeping (seats done, …)
-    val investigators: List<InvestigatorState>,
+    val investigators: List<InvestigatorState>,   // indexed by seat
+    val stack: List<Frame>,            // resolution stack, top = last (§3.6)
     val board: BoardState,             // gates, monsters, clues, markers per area
     val doomTrack: DoomTrack,
     val terrorLevel: Int,
@@ -107,18 +108,19 @@ Everything is an immutable `data class`. A "reducer" copies with changes.
 
 - **Command** — a player intent, always tagged with the acting `seat`. Examples:
   `AdjustSliders`, `DeclareMovementPath`, `PickUpClues`, `EnterGate`,
-  `ChooseFightOrEvade`, `DeclareCombatItems`, `SpendClueOnCheck`,
+  `ChooseFightOrEvade`, `DeclareCombatItems`, `SpendClue`,
   `StopSpendingClues`, `AttemptCloseGate`, `SealWithClues`, `SealWithElderSign`,
   `EndPhaseAction`, `CastSpell`, `TradeItems`, `FinalBattleAttack`.
 - **Event** — an immutable fact. `GateOpened`, `DoomAdvanced`, `MonsterSpawned`,
-  `MonsterMoved`, `CheckRolled(dice, successes)`, `SanityLost`, `GateClosed`,
+  `MonsterMoved`, `CheckRolled(dice, successes)`, `ClueSpentOnCheck(die)`,
+  `CheckResolved(passed)`, `SanityLost`, `GateClosed`,
   `TerrorRose`, `InvestigatorDevoured`, `PhaseAdvanced`, `AncientOneAwakened`,
   `GameEnded`. Events carry *resolved* values (dice already rolled) so replay is
   deterministic without re-rolling.
 - **PendingPrompt** — describes required input: the `seat`, a discriminated
   `type`, and the legal option space (e.g. `MovementPrompt(seat, pointsLeft,
   reachable: Set<AreaId>)`, `FightOrEvadePrompt(seat, monsterId, canFlee)`,
-  `SpendCluePrompt(seat, checkId, cluesAvailable)`,
+  `SpendCluePrompt(seat, kind, dice, successes, difficulty, cluesAvailable)`,
   `SliderPrompt(seat, focus, currentSliders)`).
 
 ### 3.3 The loop
@@ -174,6 +176,44 @@ Card **effects** that can't be pure data (branching encounters, "a gate
 appears") are expressed as a small interpreted effect DSL, or — for the initial
 subset — registered Kotlin handlers keyed by card id. The DSL can come later; the
 handler map is enough for milestone 1.
+
+### 3.6 The resolution stack
+
+**Decision (step 2):** rules that resolve over several steps or prompts run as
+**frames** on a resolution stack, `GameState.stack` (top = last), rather than as
+a single pending check tagged with its purpose. Arkham Horror nests routinely
+(an encounter starts a combat, a spell cast in combat is a Lore check, and the
+encounter text continues afterwards), so a stack is cheaper than encoding the
+parent's context into every purpose.
+
+```kotlin
+interface Frame {
+    fun step(s: GameState, sink: MutableList<Event>): GameState           // one automatic transition
+    fun apply(s: GameState, cmd: Command, sink: MutableList<Event>): GameState  // answer to s.awaiting
+    fun onChildResult(s: GameState, r: FrameResult, sink: MutableList<Event>): GameState
+}
+```
+
+- While the stack is non-empty, `Engine.step` delegates to the top frame and
+  `Engine.apply` routes the awaited command to it. With an empty stack, `step`
+  advances the turn structure.
+- A frame records its progress by replacing itself on top, starts a sub-rule by
+  pushing a child frame, and finishes by popping with a typed `FrameResult`
+  (e.g. `CheckResult`), which is handed to the frame below it.
+- `Frame` is a plain interface, not sealed, so frames live beside the rules that
+  own them and tests can define their own. Persisting snapshots (step 9) will
+  need the frame types registered for polymorphic serialization.
+
+**Skill checks (`CheckFrame`)** follow `01-rules-and-entities.md` §4–5. Roll
+`max(0, skill + modifier)` dice, then prompt with `SpendCluePrompt` **only while
+spending can help**: the investigator has clues *and* the check is still
+failing. A check where extra successes count (the final battle) sets
+`offerCluesWhenPassed` to keep offering clues after it passes.
+
+**Investigator state** (step 2) holds only what checks need: the six skill
+values, clues, and a single `Blessing` (NONE / BLESSED / CURSED, so blessed and
+cursed can't both be set). Step 3 adds sliders/focus (deriving the skills),
+position, Sanity/Stamina, money and possessions.
 
 ---
 

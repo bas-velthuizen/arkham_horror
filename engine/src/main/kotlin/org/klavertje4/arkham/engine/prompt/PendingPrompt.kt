@@ -1,5 +1,7 @@
 package org.klavertje4.arkham.engine.prompt
 
+import org.klavertje4.arkham.engine.model.CheckKind
+
 /**
  * What player input the engine is currently blocked on.
  *
@@ -18,9 +20,33 @@ package org.klavertje4.arkham.engine.prompt
  *   movement prompt, the monster and whether fleeing is allowed for a
  *   fight-or-evade prompt).
  *
- * No concrete prompts exist yet — the first one (the skill-check dialog) arrives
- * with build-order step 2. This skeleton has no phase that blocks.
+ * Prompts are raised by the top frame of the resolution stack
+ * ([org.klavertje4.arkham.engine.rules.Frame]).
  */
 sealed interface PendingPrompt {
     val seat: Int
 }
+
+/**
+ * The skill-check dialog: after the roll, the investigator may spend clue tokens
+ * one at a time for an extra die each. Answered by
+ * [org.klavertje4.arkham.engine.command.SpendClue] or
+ * [org.klavertje4.arkham.engine.command.StopSpendingClues].
+ *
+ * Raised only while spending can help — the check is still failing — unless the
+ * check counts extra successes (final battle), and only while the investigator
+ * has clues.
+ *
+ * @property dice           every die rolled so far, including clue dice
+ * @property successes      successes so far
+ * @property difficulty     successes needed to pass
+ * @property cluesAvailable clue tokens the investigator holds (≥ 1)
+ */
+data class SpendCluePrompt(
+    override val seat: Int,
+    val kind: CheckKind,
+    val dice: List<Int>,
+    val successes: Int,
+    val difficulty: Int,
+    val cluesAvailable: Int,
+) : PendingPrompt

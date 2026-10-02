@@ -1,15 +1,17 @@
 package org.klavertje4.arkham.engine.model
 
 import org.klavertje4.arkham.engine.prompt.PendingPrompt
+import org.klavertje4.arkham.engine.rules.Frame
 
 /**
  * The complete state of one game, as an immutable value. Reducers produce a new
  * state with [copy].
  *
- * This is the **minimal core** for build-order step 1 (`docs/02-architecture.md`
- * §7): enough to drive the turn/phase loop and the RNG. Later steps grow it —
- * roughly in this order:
- * - step 2–3: `investigators: List<InvestigatorState>`, board occupancy;
+ * This is the **minimal core** through build-order step 2
+ * (`docs/02-architecture.md` §7): enough to drive the turn/phase loop, the RNG,
+ * the resolution stack and skill checks. Later steps grow it — roughly in this
+ * order:
+ * - step 3: board occupancy; [investigators] gains sliders, position, …;
  * - step 4: `doomTrack`, `terrorLevel`, `monsterCup`, `outskirts`, `sky`,
  *   `gateStack`, `activeEnvironment`, `activeRumor`;
  * - step 5: `decks` (location / gate / item / spell / …).
@@ -25,7 +27,9 @@ import org.klavertje4.arkham.engine.prompt.PendingPrompt
  * @property turn          1-based turn counter
  * @property firstPlayerSeat  holder of the First Player marker this turn
  * @property activeSeat    which seat is currently acting within the phase
- * @property seatCount     number of investigator seats (1..8)
+ * @property investigators one per seat (1..8), indexed by seat
+ * @property stack         the resolution stack, top = last; while non-empty the
+ *                         top [Frame] drives the engine (see [Frame])
  * @property awaiting      the input the engine is blocked on, or null if it can
  *                         auto-advance
  * @property outcome       how the game ended, or null until [Phase.GAME_OVER]
@@ -39,12 +43,16 @@ data class GameState(
     val turn: Int,
     val firstPlayerSeat: Int,
     val activeSeat: Int,
-    val seatCount: Int,
+    val investigators: List<InvestigatorState>,
+    val stack: List<Frame>,
     val awaiting: PendingPrompt?,
     val outcome: Outcome?,
 ) {
+    /** Number of investigator seats. */
+    val seatCount: Int get() = investigators.size
+
     init {
-        require(seatCount in 1..8) { "seatCount must be 1..8, was $seatCount" }
+        require(seatCount in 1..8) { "need 1..8 investigators, got $seatCount" }
         require(turn >= 1) { "turn is 1-based, was $turn" }
         require(firstPlayerSeat in 0 until seatCount) {
             "firstPlayerSeat $firstPlayerSeat out of range for $seatCount seats"
@@ -55,4 +63,9 @@ data class GameState(
     }
 
     val isOver: Boolean get() = phase == Phase.GAME_OVER
+
+    fun investigator(seat: Int): InvestigatorState = investigators[seat]
+
+    fun updateInvestigator(seat: Int, update: (InvestigatorState) -> InvestigatorState): GameState =
+        copy(investigators = investigators.toMutableList().also { it[seat] = update(it[seat]) })
 }

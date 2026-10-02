@@ -11,7 +11,7 @@ package org.klavertje4.arkham.engine.command
  *
  * The full command set (`DeclareMovementPath`, `ChooseFightOrEvade`,
  * `SpendClueOnCheck`, `AttemptCloseGate`, …) lands alongside the phases that use
- * it. This skeleton defines only [EndPhaseAction].
+ * it.
  */
 sealed interface Command {
     val seat: Int
@@ -19,3 +19,9 @@ sealed interface Command {
 
 /** The active investigator declares they are done acting in the current phase. */
 data class EndPhaseAction(override val seat: Int) : Command
+
+/** Spend one clue token on the current check to roll one extra die. */
+data class SpendClue(override val seat: Int) : Command
+
+/** Stop spending clue tokens and resolve the current check. */
+data class StopSpendingClues(override val seat: Int) : Command
