@@ -15,8 +15,9 @@ are added here in later milestone-1 build-order steps.
 ## `board.json` — verification
 
 Structure, location names, neighborhoods and Other Worlds were first transcribed
-from the AH2e wiki. On 2026-10-02 the whole file was checked against a photo of
-the physical board, and everything matches: the stability diamonds (11
+from the AH2e wiki. On 2026-10-02 the whole file was checked against a
+[photo of the physical board](../../../../../../docs/board-photo-20261002.jpg),
+and everything matches: the stability diamonds (11
 unstable), the street connections, the black/white monster-movement arrows, and
 the Other World encounter colours.
 
