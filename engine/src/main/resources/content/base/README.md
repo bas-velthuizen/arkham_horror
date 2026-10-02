@@ -7,30 +7,25 @@ loaded by `ContentLoader` into the immutable `Content` registry.
 
 | File | Status |
 |------|--------|
-| `board.json` | **Needs board verification** — see below. Structure, location names, neighborhoods and Other Worlds are transcribed from the AH2e wiki and should be right. |
+| `board.json` | **Verified** against the physical board (2026-10-02) — see below. |
 
 Investigators, monsters, gate markers, the Ancient One (Yig), and the card decks
 are added here in later milestone-1 build-order steps.
 
-## `board.json` — what still needs checking against the physical board
+## `board.json` — verification
 
-The board graph was assembled from the wiki plus reconstruction, because the
-street layout and monster-movement arrows are only on the printed board. Before
-build-order step 3 (movement) and step 4 (Mythos / monster movement), verify:
+Structure, location names, neighborhoods and Other Worlds were first transcribed
+from the AH2e wiki. On 2026-10-02 the whole file was checked against a photo of
+the physical board, and everything matches: the stability diamonds (11
+unstable), the street connections, the black/white monster-movement arrows, and
+the Other World encounter colours.
 
-1. **Unstable locations.** The file marks 10 locations `UNSTABLE`; the base game
-   has **11** red-diamond locations. Check every location against the
-   green (stable) / red (unstable) diamond and fix the set — including finding
-   the missing 11th.
+Notes for anyone editing the arrows:
 
-2. **Street connections.** `streetConnections` is a best-effort reconstruction of
-   which neighborhood street areas are joined by yellow movement lines. Verify
-   each pair; add or remove as needed.
+- Every location's arrow to its street is drawn half-black/half-white, which
+  counts as *both* colours, so it is listed as `["BLACK", "WHITE"]`.
+- Each street area has exactly one black and one white exit arrow.
+- Three street connections have no arrows: Downtown–Merchant District,
+  Merchant District–Rivertown, and Miskatonic U.–French Hill.
 
-3. **Monster-movement arrows.** Every `arrowToStreet` (on locations) and
-   `arrowsFromA` / `arrowsFromB` (on street connections) is currently empty.
-   Each location and street area on the board has a black and/or white arrow
-   leading out; transcribe them. A single arrow drawn half-black/half-white
-   counts as *both* — list `["BLACK", "WHITE"]`.
-
-The `review` array inside `board.json` carries the same list.
+The `review` array inside `board.json` carries the same notes.

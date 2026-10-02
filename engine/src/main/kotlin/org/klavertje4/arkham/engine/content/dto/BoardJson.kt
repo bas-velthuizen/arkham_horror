@@ -14,8 +14,8 @@ import kotlinx.serialization.Serializable
  * - only street↔street connections and monster-movement arrows are listed
  *   explicitly, in [streetConnections] and [LocationJson.arrowToStreet].
  *
- * [review] carries free-text notes about data that still needs verification
- * against the physical board.
+ * [review] carries free-text notes on how the data was verified against the
+ * physical board, and anything that still needs checking.
  */
 @Serializable
 data class BoardJson(
