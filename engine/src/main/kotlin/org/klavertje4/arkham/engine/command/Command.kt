@@ -1,5 +1,8 @@
 package org.klavertje4.arkham.engine.command
 
+import org.klavertje4.arkham.engine.model.AreaId
+import org.klavertje4.arkham.engine.model.SliderPositions
+
 /**
  * A player intent, always tagged with the acting [seat].
  *
@@ -25,3 +28,22 @@ data class SpendClue(override val seat: Int) : Command
 
 /** Stop spending clue tokens and resolve the current check. */
 data class StopSpendingClues(override val seat: Int) : Command
+
+/**
+ * Place the three skill sliders. Freely during setup; in Upkeep the total stops
+ * moved may not exceed the investigator's Focus. Submitting the current
+ * positions keeps them.
+ */
+data class SetSliders(
+    override val seat: Int,
+    val sliders: SliderPositions,
+) : Command
+
+/** Move one step to an adjacent Arkham area, spending one movement point. */
+data class MoveTo(override val seat: Int, val area: AreaId) : Command
+
+/** Stop moving for this phase; clue tokens here are picked up. */
+data class EndMovement(override val seat: Int) : Command
+
+/** Pick one of the areas offered by a [org.klavertje4.arkham.engine.prompt.ChooseAreaPrompt]. */
+data class ChooseArea(override val seat: Int, val area: AreaId) : Command

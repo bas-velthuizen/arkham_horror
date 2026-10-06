@@ -8,9 +8,10 @@ loaded by `ContentLoader` into the immutable `Content` registry.
 | File | Status |
 |------|--------|
 | `board.json` | **Verified** against the physical board (2026-10-02) — see below. |
+| `investigators.json` | Kate Winthrop and Joe Diamond, transcribed from photos of their sheets ([Kate](../../../../../../docs/kate-winthrop-front.jpg), [Joe](../../../../../../docs/joe-diamond-front.jpg)) and **reviewed** (2026-10-05). |
 
-Investigators, monsters, gate markers, the Ancient One (Yig), and the card decks
-are added here in later milestone-1 build-order steps.
+Monsters, gate markers, the Ancient One (Yig), and the card decks are added here
+in later milestone-1 build-order steps.
 
 ## `board.json` — verification
 

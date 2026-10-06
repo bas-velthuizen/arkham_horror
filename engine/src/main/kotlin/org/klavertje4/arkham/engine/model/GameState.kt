@@ -7,11 +7,9 @@ import org.klavertje4.arkham.engine.rules.Frame
  * The complete state of one game, as an immutable value. Reducers produce a new
  * state with [copy].
  *
- * This is the **minimal core** through build-order step 2
- * (`docs/02-architecture.md` §7): enough to drive the turn/phase loop, the RNG,
- * the resolution stack and skill checks. Later steps grow it — roughly in this
- * order:
- * - step 3: board occupancy; [investigators] gains sliders, position, …;
+ * This is the **core** through build-order step 3 (`docs/02-architecture.md`
+ * §7): the turn/phase loop, the RNG, the resolution stack, investigators and
+ * board occupancy. Later steps grow it — roughly in this order:
  * - step 4: `doomTrack`, `terrorLevel`, `monsterCup`, `outskirts`, `sky`,
  *   `gateStack`, `activeEnvironment`, `activeRumor`;
  * - step 5: `decks` (location / gate / item / spell / …).
@@ -28,6 +26,7 @@ import org.klavertje4.arkham.engine.rules.Frame
  * @property firstPlayerSeat  holder of the First Player marker this turn
  * @property activeSeat    which seat is currently acting within the phase
  * @property investigators one per seat (1..8), indexed by seat
+ * @property board         what is on the board: clue tokens, open gates
  * @property stack         the resolution stack, top = last; while non-empty the
  *                         top [Frame] drives the engine (see [Frame])
  * @property awaiting      the input the engine is blocked on, or null if it can
@@ -44,6 +43,7 @@ data class GameState(
     val firstPlayerSeat: Int,
     val activeSeat: Int,
     val investigators: List<InvestigatorState>,
+    val board: BoardState,
     val stack: List<Frame>,
     val awaiting: PendingPrompt?,
     val outcome: Outcome?,

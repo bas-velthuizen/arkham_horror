@@ -5,9 +5,10 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.klavertje4.arkham.engine.Engine
 import org.klavertje4.arkham.engine.IllegalCommandException
 import org.klavertje4.arkham.engine.TestGames
+import org.klavertje4.arkham.engine.TestGames.engine
+import org.klavertje4.arkham.engine.TestGames.flatTrack
 import org.klavertje4.arkham.engine.TestGames.investigator
 import org.klavertje4.arkham.engine.command.EndPhaseAction
 import org.klavertje4.arkham.engine.command.SpendClue
@@ -16,13 +17,14 @@ import org.klavertje4.arkham.engine.event.CheckResolved
 import org.klavertje4.arkham.engine.event.CheckRolled
 import org.klavertje4.arkham.engine.event.ClueSpentOnCheck
 import org.klavertje4.arkham.engine.event.Event
+import org.klavertje4.arkham.engine.model.AbilityId
 import org.klavertje4.arkham.engine.model.Blessing
 import org.klavertje4.arkham.engine.model.CheckKind
 import org.klavertje4.arkham.engine.model.GameState
 import org.klavertje4.arkham.engine.model.InvestigatorState
 import org.klavertje4.arkham.engine.model.Outcome
 import org.klavertje4.arkham.engine.model.Phase
-import org.klavertje4.arkham.engine.model.Skills
+import org.klavertje4.arkham.engine.model.SkillSheet
 import org.klavertje4.arkham.engine.prompt.SpendCluePrompt
 import org.junit.jupiter.api.Test
 
@@ -30,14 +32,14 @@ class CheckFrameTest {
 
     /**
      * Stands in for the rule that pushed the check: records the [CheckResult]
-     * handed to it, then ends the game so `Engine.run` stops (no phase rules
-     * exist yet to block on).
+     * handed to it, then ends the game so `Engine.run` stops there instead of
+     * entering the next phase.
      */
     private data class ProbeFrame(val result: FrameResult? = null) : Frame {
-        override fun step(state: GameState, sink: MutableList<Event>): GameState =
+        override fun step(state: GameState, ctx: RuleContext): GameState =
             state.copy(phase = Phase.GAME_OVER, outcome = Outcome.Defeat("probe finished"))
 
-        override fun onChildResult(state: GameState, result: FrameResult, sink: MutableList<Event>) =
+        override fun onChildResult(state: GameState, result: FrameResult, ctx: RuleContext) =
             state.replaceTop(copy(result = result))
     }
 
@@ -47,8 +49,8 @@ class CheckFrameTest {
         check: CheckFrame,
     ): Pair<GameState, List<Event>> {
         val sink = mutableListOf<Event>()
-        val initial = TestGames.newGame(seed, listOf(investigator)).push(ProbeFrame()).push(check)
-        return Engine.run(initial, sink) to sink
+        val initial = TestGames.state(seed, listOf(investigator)).push(ProbeFrame()).push(check)
+        return engine.run(initial, sink) to sink
     }
 
     /** The first seed whose run (up to the first prompt) satisfies [predicate]. */
@@ -64,7 +66,7 @@ class CheckFrameTest {
     private fun GameState.probeResult(): CheckResult? = (stack.single() as ProbeFrame).result as CheckResult?
 
     private fun GameState.spendClue(): Pair<GameState, List<Event>> =
-        Engine.apply(this, SpendClue(seat = 0)).getOrThrow()
+        engine.apply(this, SpendClue(seat = 0)).getOrThrow()
 
     private val List<Event>.rolled: CheckRolled get() = filterIsInstance<CheckRolled>().single()
 
@@ -82,7 +84,7 @@ class CheckFrameTest {
 
     @Test
     fun `special checks roll their base skill`() {
-        val willOnly = investigator().copy(skills = Skills(1, 1, 1, will = 4, 1, 1))
+        val willOnly = investigator().copy(sheet = SkillSheet(flatTrack(1), flatTrack(1, 4), flatTrack(1)))
         val (_, events) = start(1L, willOnly, CheckFrame(0, CheckKind.HORROR))
         events.rolled.dice shouldHaveSize 4
     }
@@ -154,7 +156,8 @@ class CheckFrameTest {
 
         val (state, events) = prompted.spendClue()
         val spent = events.filterIsInstance<ClueSpentOnCheck>().single()
-        spent.successes shouldBe rollEvents.rolled.successes + if (spent.die >= 5) 1 else 0
+        spent.dice shouldHaveSize 1
+        spent.successes shouldBe rollEvents.rolled.successes + spent.dice.count { it >= 5 }
         state.investigator(0).clues shouldBe 1
     }
 
@@ -163,7 +166,7 @@ class CheckFrameTest {
         val investigator = investigator(clues = 2)
         val check = CheckFrame(0, CheckKind.LORE)
         val seed = seedWhere(investigator, check) { state, events ->
-            failing(state, events) && state.spendClue().second.filterIsInstance<ClueSpentOnCheck>().single().die >= 5
+            failing(state, events) && state.spendClue().second.filterIsInstance<ClueSpentOnCheck>().single().dice.single() >= 5
         }
 
         val (state, events) = start(seed, investigator, check).first.spendClue()
@@ -178,7 +181,7 @@ class CheckFrameTest {
         val investigator = investigator(clues = 1)
         val check = CheckFrame(0, CheckKind.LORE)
         val seed = seedWhere(investigator, check) { state, events ->
-            failing(state, events) && state.spendClue().second.filterIsInstance<ClueSpentOnCheck>().single().die < 5
+            failing(state, events) && state.spendClue().second.filterIsInstance<ClueSpentOnCheck>().single().dice.single() < 5
         }
 
         val (state, _) = start(seed, investigator, check).first.spendClue()
@@ -193,7 +196,7 @@ class CheckFrameTest {
         val check = CheckFrame(0, CheckKind.SPEED)
         val seed = seedWhere(investigator, check, failing)
 
-        val (state, events) = Engine.apply(start(seed, investigator, check).first, StopSpendingClues(0)).getOrThrow()
+        val (state, events) = engine.apply(start(seed, investigator, check).first, StopSpendingClues(0)).getOrThrow()
         events.filterIsInstance<CheckResolved>() shouldContainExactly
             listOf(CheckResolved(0, CheckKind.SPEED, successes = 0, passed = false))
         state.probeResult() shouldBe CheckResult(0, CheckKind.SPEED, successes = 0, passed = false)
@@ -214,15 +217,26 @@ class CheckFrameTest {
     fun `commands from the wrong seat or of the wrong type are rejected`() {
         val investigators = listOf(investigator(skill = 0, clues = 1), investigator())
         val sink = mutableListOf<Event>()
-        val prompted = Engine.run(
-            TestGames.newGame(1L, investigators).push(ProbeFrame()).push(CheckFrame(0, CheckKind.LUCK)),
+        val prompted = engine.run(
+            TestGames.state(1L, investigators).push(ProbeFrame()).push(CheckFrame(0, CheckKind.LUCK)),
             sink,
         )
 
-        Engine.apply(prompted, SpendClue(seat = 1)).exceptionOrNull()
+        engine.apply(prompted, SpendClue(seat = 1)).exceptionOrNull()
             .shouldBeInstanceOf<IllegalCommandException>()
-        Engine.apply(prompted, EndPhaseAction(seat = 0)).exceptionOrNull()
+        engine.apply(prompted, EndPhaseAction(seat = 0)).exceptionOrNull()
             .shouldBeInstanceOf<IllegalCommandException>()
+    }
+
+    @Test
+    fun `Hunches rolls two dice per clue spent`() {
+        val joe = investigator(skill = 0, clues = 1, ability = AbilityId.HUNCHES)
+        val (prompted, _) = start(1L, joe, CheckFrame(0, CheckKind.LORE))
+
+        val (_, events) = prompted.spendClue()
+        val spent = events.filterIsInstance<ClueSpentOnCheck>().single()
+        spent.dice shouldHaveSize 2
+        spent.successes shouldBe spent.dice.count { it >= 5 }
     }
 
     @Test

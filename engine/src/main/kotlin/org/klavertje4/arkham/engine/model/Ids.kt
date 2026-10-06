@@ -38,3 +38,12 @@ value class GateMarkerId(val value: String)
  */
 @JvmInline
 value class ContentVersion(val value: String)
+
+/** An investigator's special ability (e.g. `"hunches"`), as named in content. */
+@JvmInline
+value class AbilityId(val value: String) {
+    companion object {
+        /** Joe Diamond: one extra die whenever he spends a clue token on a roll. */
+        val HUNCHES = AbilityId("hunches")
+    }
+}

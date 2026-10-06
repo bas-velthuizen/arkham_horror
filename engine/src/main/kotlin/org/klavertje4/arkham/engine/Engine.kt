@@ -1,24 +1,34 @@
 package org.klavertje4.arkham.engine
 
 import org.klavertje4.arkham.engine.command.Command
+import org.klavertje4.arkham.engine.content.Content
+import org.klavertje4.arkham.engine.event.ClueTokenPlaced
 import org.klavertje4.arkham.engine.event.Event
 import org.klavertje4.arkham.engine.event.FirstPlayerPassed
 import org.klavertje4.arkham.engine.event.GameStarted
+import org.klavertje4.arkham.engine.event.InvestigatorSetUp
 import org.klavertje4.arkham.engine.event.PhaseAdvanced
-import org.klavertje4.arkham.engine.model.ContentVersion
+import org.klavertje4.arkham.engine.model.BoardState
 import org.klavertje4.arkham.engine.model.GameId
 import org.klavertje4.arkham.engine.model.GameState
+import org.klavertje4.arkham.engine.model.InvestigatorId
 import org.klavertje4.arkham.engine.model.InvestigatorState
 import org.klavertje4.arkham.engine.model.Phase
 import org.klavertje4.arkham.engine.model.RngState
+import org.klavertje4.arkham.engine.model.SliderPositions
+import org.klavertje4.arkham.engine.rules.RuleContext
+import org.klavertje4.arkham.engine.rules.SeatOrderFrame
+import org.klavertje4.arkham.engine.rules.push
 import org.klavertje4.arkham.engine.rules.topFrame
 
 /** A [Command] that does not match what the engine is currently awaiting. */
 class IllegalCommandException(message: String) : RuntimeException(message)
 
 /**
- * The rules engine: a pure function `(GameState, Command) → (Events, GameState)`.
- * No Spring, no I/O, no wall-clock, no unseeded randomness.
+ * The rules engine for one content set: a pure function
+ * `(GameState, Command) → (Events, GameState)`. No Spring, no I/O, no
+ * wall-clock, no unseeded randomness. Bound to the immutable [content] (board
+ * graph, investigator sheets, …) the games it runs were created with.
  *
  * ### Loop (see `docs/02-architecture.md` §3.3)
  * - [run] auto-advances via [step] until a [org.klavertje4.arkham.engine.prompt.PendingPrompt]
@@ -28,53 +38,74 @@ class IllegalCommandException(message: String) : RuntimeException(message)
  *   then [run]s to the next decision point.
  *
  * While the resolution stack (`state.stack`) is non-empty, its top
- * [org.klavertje4.arkham.engine.rules.Frame] drives both [step] and [apply];
- * otherwise [step] advances the turn structure (§3.6).
+ * [org.klavertje4.arkham.engine.rules.Frame] drives both [step] and [apply].
+ * Each phase pushes its frame on entry, so an **empty stack means the current
+ * phase is over** and [step] enters the next one (§3.6).
  *
- * ### Through milestone-1 step 2 — no phase rules yet
- * With an empty stack, [step] does **turn-structure plumbing only**: it cycles
- * the five phases and passes the First Player marker at end of turn. No phase
- * pushes frames yet and no victory/defeat rule exists — so on a fresh game [run]
- * would never terminate. Until build-order steps 7–8 land, drive [step]
- * directly for a bounded number of iterations, or give the stack a frame that
- * ends the game; [run] keeps a safety valve so an accidental call fails loudly
- * instead of hanging.
+ * ### Through milestone-1 step 3
+ * Setup, Upkeep and Movement have rules; the encounter and Mythos phases pass
+ * straight through, and no victory/defeat rule exists yet. [run] keeps a
+ * safety valve so a loop that never blocks fails loudly instead of hanging.
  */
-object Engine {
+class Engine(val content: Content) {
 
     /**
-     * Upper bound on automatic [step]s in a single [run] before we assume a
-     * non-terminating loop. Generous — a real game is well under this. Remove
-     * once genuine end-of-game rules exist.
-     */
-    private const val RUN_SAFETY_LIMIT = 10_000
-
-    /**
-     * Creates a fresh game in [Phase.UPKEEP] of turn 1, seat 0 holding the First
-     * Player marker, one seat per entry in [investigators]. Emits a single
-     * [GameStarted].
+     * Sets up a game (`docs/01-rules-and-entities.md` §3, setup): each seat's
+     * investigator at their home with their sheet's Sanity, Stamina, money and
+     * clues, and a clue token on every unstable location (except those an
+     * investigator's sheet excludes). The game starts in [Phase.SETUP], where
+     * each seat places their sliders freely; seat 0 holds the First Player
+     * marker.
+     *
+     * Starting possessions arrive with the card decks.
      */
     fun newGame(
         id: GameId,
         seed: Long,
-        investigators: List<InvestigatorState>,
-        content: ContentVersion,
+        investigators: List<InvestigatorId>,
     ): Pair<GameState, List<Event>> {
+        require(investigators.size in 1..8) { "need 1..8 investigators, got ${investigators.size}" }
+        require(investigators.toSet().size == investigators.size) { "investigators must be distinct: $investigators" }
+        val events = mutableListOf<Event>()
+        events += GameStarted(seed, investigators.size)
+
+        val sheets = investigators.map(content::investigator)
+        val states = sheets.mapIndexed { seat, sheet ->
+            events += InvestigatorSetUp(seat, sheet.id, sheet.home, sheet.money, sheet.clues)
+            InvestigatorState(
+                id = sheet.id,
+                sheet = sheet.skills,
+                sliders = SliderPositions(0, 0, 0),
+                focus = sheet.focus,
+                maxSanity = sheet.sanity,
+                maxStamina = sheet.stamina,
+                money = sheet.money,
+                clues = sheet.clues,
+                position = sheet.home,
+                ability = sheet.ability.id,
+            )
+        }
+
+        val noClue = sheets.mapNotNullTo(mutableSetOf()) { it.noSetupClueAt }
+        val clueLocations = content.board.unstableLocations.map { it.id }.filterNot { it in noClue }
+        clueLocations.forEach { events += ClueTokenPlaced(it) }
+
         val state = GameState(
             id = id,
             seed = seed,
             rng = RngState.seeded(seed),
-            content = content,
-            phase = Phase.UPKEEP,
+            content = content.version,
+            phase = Phase.SETUP,
             turn = 1,
             firstPlayerSeat = 0,
             activeSeat = 0,
-            investigators = investigators,
+            investigators = states,
+            board = BoardState(clues = clueLocations.associateWith { 1 }),
             stack = emptyList(),
             awaiting = null,
             outcome = null,
         )
-        return state to listOf(GameStarted(seed, state.seatCount))
+        return state.push(checkNotNull(SeatOrderFrame.forPhase(Phase.SETUP, state))) to events
     }
 
     /** Advances automatically until input is required or the game ends. */
@@ -83,9 +114,7 @@ object Engine {
         var steps = 0
         while (current.awaiting == null && current.phase != Phase.GAME_OVER) {
             check(steps++ < RUN_SAFETY_LIMIT) {
-                "Engine.run exceeded $RUN_SAFETY_LIMIT steps without blocking or ending. " +
-                    "No victory/defeat rules exist yet (build-order steps 7–8); " +
-                    "drive Engine.step directly until they land."
+                "Engine.run exceeded $RUN_SAFETY_LIMIT steps without blocking or ending"
             }
             current = step(current, sink)
         }
@@ -94,36 +123,47 @@ object Engine {
 
     /**
      * Exactly one automatic transition: the top frame's, if the resolution stack
-     * is non-empty. Otherwise advance to the next turn phase, wrapping
-     * `MYTHOS → UPKEEP` with `turn++` and the First Player marker passing one
-     * seat to the left.
+     * is non-empty. Otherwise the current phase is over: enter the next one,
+     * wrapping `MYTHOS → UPKEEP` with `turn++` and the First Player marker
+     * passing one seat to the left.
      */
     fun step(state: GameState, sink: MutableList<Event>): GameState {
+        requireContent(state)
         require(state.awaiting == null) { "cannot step while awaiting ${state.awaiting}" }
-        state.topFrame?.let { return it.step(state, sink) }
-        require(state.phase in Phase.TURN_CYCLE) {
-            "step() cannot advance from ${state.phase} yet"
-        }
+        state.topFrame?.let { return it.step(state, RuleContext(content, sink)) }
+        return enterNextPhase(state, sink)
+    }
 
-        val idx = Phase.TURN_CYCLE.indexOf(state.phase)
-        val isEndOfTurn = idx == Phase.TURN_CYCLE.lastIndex
+    private fun requireContent(state: GameState) = require(state.content == content.version) {
+        "game is bound to content ${state.content.value}, but this engine runs ${content.version.value}"
+    }
 
-        return if (isEndOfTurn) {
-            val nextFirstPlayer = (state.firstPlayerSeat + 1) % state.seatCount
-            val nextTurn = state.turn + 1
-            sink += PhaseAdvanced(from = state.phase, to = Phase.UPKEEP, turn = nextTurn)
-            sink += FirstPlayerPassed(nextFirstPlayer)
-            state.copy(
-                phase = Phase.UPKEEP,
-                turn = nextTurn,
-                firstPlayerSeat = nextFirstPlayer,
-                activeSeat = nextFirstPlayer,
-            )
-        } else {
-            val nextPhase = Phase.TURN_CYCLE[idx + 1]
-            sink += PhaseAdvanced(from = state.phase, to = nextPhase, turn = state.turn)
-            state.copy(phase = nextPhase, activeSeat = state.firstPlayerSeat)
+    private fun enterNextPhase(state: GameState, sink: MutableList<Event>): GameState {
+        val entered = when (state.phase) {
+            Phase.SETUP -> {
+                sink += PhaseAdvanced(from = Phase.SETUP, to = Phase.UPKEEP, turn = state.turn)
+                state.copy(phase = Phase.UPKEEP, activeSeat = state.firstPlayerSeat)
+            }
+            Phase.MYTHOS -> {
+                val nextFirstPlayer = (state.firstPlayerSeat + 1) % state.seatCount
+                val nextTurn = state.turn + 1
+                sink += PhaseAdvanced(from = Phase.MYTHOS, to = Phase.UPKEEP, turn = nextTurn)
+                sink += FirstPlayerPassed(nextFirstPlayer)
+                state.copy(
+                    phase = Phase.UPKEEP,
+                    turn = nextTurn,
+                    firstPlayerSeat = nextFirstPlayer,
+                    activeSeat = nextFirstPlayer,
+                )
+            }
+            in Phase.TURN_CYCLE -> {
+                val next = Phase.TURN_CYCLE[Phase.TURN_CYCLE.indexOf(state.phase) + 1]
+                sink += PhaseAdvanced(from = state.phase, to = next, turn = state.turn)
+                state.copy(phase = next, activeSeat = state.firstPlayerSeat)
+            }
+            else -> error("cannot advance from ${state.phase} yet")
         }
+        return SeatOrderFrame.forPhase(entered.phase, entered)?.let(entered::push) ?: entered
     }
 
     /**
@@ -133,6 +173,7 @@ object Engine {
      * [IllegalCommandException] (state untouched) if the command doesn't fit.
      */
     fun apply(state: GameState, cmd: Command): Result<Pair<GameState, List<Event>>> {
+        requireContent(state)
         val awaiting = state.awaiting
             ?: return Result.failure(
                 IllegalCommandException("no input is awaited; the engine auto-advances"),
@@ -147,10 +188,18 @@ object Engine {
         val frame = checkNotNull(state.topFrame) { "awaiting $awaiting with an empty resolution stack" }
         val sink = mutableListOf<Event>()
         val applied = try {
-            frame.apply(state, cmd, sink)
+            frame.apply(state, cmd, RuleContext(content, sink))
         } catch (e: IllegalCommandException) {
             return Result.failure(e)
         }
         return Result.success(run(applied, sink) to sink.toList())
+    }
+
+    private companion object {
+        /**
+         * Upper bound on automatic [step]s in a single [run] before we assume a
+         * non-terminating loop. Generous — a real game is well under this.
+         */
+        const val RUN_SAFETY_LIMIT = 10_000
     }
 }

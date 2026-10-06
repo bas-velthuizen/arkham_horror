@@ -154,4 +154,10 @@ class Board(
         otherWorlds.first { it.id == id }
 
     val unstableLocations: List<Area> get() = areas.filter { it.isUnstable }
+
+    /** Every location and street in Arkham — where investigators walk. */
+    val arkhamAreas: List<Area> = areas.filter { it.kind == AreaKind.LOCATION || it.kind == AreaKind.STREET }
+
+    /** The single Lost in Time and Space area. */
+    val lostInTimeAndSpace: AreaId = areas.single { it.kind == AreaKind.LOST_IN_TIME_AND_SPACE }.id
 }

@@ -2,12 +2,18 @@ package org.klavertje4.arkham.engine.content
 
 import kotlinx.serialization.json.Json
 import org.klavertje4.arkham.engine.content.dto.BoardJson
+import org.klavertje4.arkham.engine.content.dto.InvestigatorJson
+import org.klavertje4.arkham.engine.content.dto.InvestigatorsJson
 import org.klavertje4.arkham.engine.content.dto.NeighborhoodJson
 import org.klavertje4.arkham.engine.content.dto.OtherWorldJson
+import org.klavertje4.arkham.engine.model.AbilityId
 import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.ContentVersion
+import org.klavertje4.arkham.engine.model.InvestigatorId
 import org.klavertje4.arkham.engine.model.NeighborhoodId
 import org.klavertje4.arkham.engine.model.OtherWorldId
+import org.klavertje4.arkham.engine.model.SkillSheet
+import org.klavertje4.arkham.engine.model.SliderTrack
 
 /** Thrown when a content resource is missing, malformed, or fails validation. */
 class ContentValidationException(
@@ -22,8 +28,8 @@ class ContentValidationException(
  * `content/<set>/` and maps it into the immutable [Content] model, validating
  * referential integrity along the way.
  *
- * Milestone-1 step 1 loads the [Board] only; investigators, monsters, cards and
- * Ancient Ones are added here in later build steps.
+ * Loads the [Board] and the investigator sheets; monsters, cards and Ancient
+ * Ones are added here in later build steps.
  */
 object ContentLoader {
 
@@ -36,13 +42,66 @@ object ContentLoader {
         val boardJson = readJson(setId, "board.json") { text ->
             json.decodeFromString(BoardJson.serializer(), text)
         }
+        val investigatorsJson = readJson(setId, "investigators.json") { text ->
+            json.decodeFromString(InvestigatorsJson.serializer(), text)
+        }
         val errors = mutableListOf<String>()
         val board = buildBoard(setId, boardJson, errors)
+            ?: throw ContentValidationException(setId, errors)
+        val investigators = investigatorsJson.investigators.mapNotNull { buildInvestigator(it, board, errors) }
+        val duplicateIds = investigators.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys
+        for (dup in duplicateIds) errors += "duplicate investigator id '${dup.value}'"
         if (errors.isNotEmpty()) throw ContentValidationException(setId, errors)
         return Content(
             version = ContentVersion(boardJson.version),
             board = board,
+            investigators = investigators.associateBy { it.id },
         )
+    }
+
+    private fun buildInvestigator(src: InvestigatorJson, board: Board, errors: MutableList<String>): Investigator? {
+        val where = "investigator '${src.id}'"
+        val errorsBefore = errors.size
+        fun requireLocation(id: String, field: String) {
+            if (board.areaOrNull(AreaId(id))?.kind != AreaKind.LOCATION) {
+                errors += "$where $field '$id' is not a location"
+            }
+        }
+        requireLocation(src.home, "home")
+        src.noSetupClueAt?.let { requireLocation(it, "noSetupClueAt") }
+        if (src.sanity < 1 || src.stamina < 1) errors += "$where needs positive sanity and stamina"
+        if (src.focus < 0 || src.money < 0 || src.clues < 0) errors += "$where has negative focus, money or clues"
+        val tracks = listOf(
+            "speedSneak" to src.sliders.speedSneak,
+            "fightWill" to src.sliders.fightWill,
+            "loreLuck" to src.sliders.loreLuck,
+        ).associate { (name, raw) -> name to sliderTrack(raw, "$where slider '$name'", errors) }
+        if (errors.size > errorsBefore) return null
+
+        return Investigator(
+            id = InvestigatorId(src.id),
+            name = src.name,
+            occupation = src.occupation,
+            sanity = src.sanity,
+            stamina = src.stamina,
+            focus = src.focus,
+            home = AreaId(src.home),
+            money = src.money,
+            clues = src.clues,
+            fixedItems = src.fixedItems,
+            randomPossessions = src.randomPossessions,
+            ability = Ability(AbilityId(src.ability.id), src.ability.name, src.ability.text),
+            noSetupClueAt = src.noSetupClueAt?.let(::AreaId),
+            skills = SkillSheet(tracks.getValue("speedSneak")!!, tracks.getValue("fightWill")!!, tracks.getValue("loreLuck")!!),
+        )
+    }
+
+    private fun sliderTrack(raw: List<List<Int>>, where: String, errors: MutableList<String>): SliderTrack? {
+        if (raw.size != SliderTrack.POSITIONS || raw.any { it.size != 2 || it.any { v -> v < 0 } }) {
+            errors += "$where must have ${SliderTrack.POSITIONS} [upper, lower] pairs of non-negative values"
+            return null
+        }
+        return SliderTrack(raw.map { it[0] to it[1] })
     }
 
     private fun <T> readJson(setId: String, file: String, parse: (String) -> T): T {
@@ -61,7 +120,8 @@ object ContentLoader {
         setId: String,
         src: BoardJson,
         errors: MutableList<String>,
-    ): Board {
+    ): Board? {
+        val errorsBefore = errors.size
         val areas = mutableListOf<Area>()
         val edges = mutableListOf<Edge>()
 
@@ -75,7 +135,8 @@ object ContentLoader {
             areas += Area(AreaId(cl.id), cl.name, kind, neighborhood = null, otherWorld = null)
         }
         for (needed in CITY_LIMIT_KINDS) {
-            if (areas.none { it.kind == needed }) errors += "no $needed area declared"
+            val count = areas.count { it.kind == needed }
+            if (count != 1) errors += "expected exactly one $needed area, found $count"
         }
 
         // --- neighborhoods (street + locations, and street↔location adjacency) ---
@@ -135,6 +196,8 @@ object ContentLoader {
         val duplicateIds = areas.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys
         for (dup in duplicateIds) errors += "duplicate area id '${dup.value}'"
 
+        // Board derives lookups eagerly (e.g. the single Lost in Time and Space area), so only build a valid one.
+        if (errors.size > errorsBefore) return null
         return Board(areas, edges, neighborhoods, otherWorlds)
     }
 

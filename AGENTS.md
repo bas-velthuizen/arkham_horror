@@ -66,7 +66,7 @@ a prompt is required or the game ends; `apply(command)` validates against
 ## Milestone 1 scope (confirmed with the user)
 
 - Ancient One: **Yig** (schema supports the rest).
-- **2** pre-selected investigators.
+- **2** pre-selected investigators: Kate Winthrop and Joe Diamond.
 - Card content: model the full **schema**, hand-author a **small playable
   subset** now; bulk transcription of the ~230 base-set cards is a later data
   task.

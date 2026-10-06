@@ -2,7 +2,6 @@ package org.klavertje4.arkham.engine.rules
 
 import org.klavertje4.arkham.engine.IllegalCommandException
 import org.klavertje4.arkham.engine.command.Command
-import org.klavertje4.arkham.engine.event.Event
 import org.klavertje4.arkham.engine.model.CheckKind
 import org.klavertje4.arkham.engine.model.GameState
 
@@ -34,14 +33,14 @@ interface Frame {
      * and nothing is awaited; it either makes progress, sets
      * [GameState.awaiting], or finishes with [popWith].
      */
-    fun step(state: GameState, sink: MutableList<Event>): GameState
+    fun step(state: GameState, ctx: RuleContext): GameState
 
     /**
      * Handles [cmd], which `Engine.apply` has already checked comes from the
      * awaited seat. Must clear or replace [GameState.awaiting]. Throws
      * [IllegalCommandException] for a command this frame doesn't accept.
      */
-    fun apply(state: GameState, cmd: Command, sink: MutableList<Event>): GameState =
+    fun apply(state: GameState, cmd: Command, ctx: RuleContext): GameState =
         throw IllegalCommandException(
             "${this::class.simpleName} does not accept ${cmd::class.simpleName}",
         )
@@ -50,12 +49,15 @@ interface Frame {
      * Receives the result of a child frame that has just popped; `this` is on
      * top again.
      */
-    fun onChildResult(state: GameState, result: FrameResult, sink: MutableList<Event>): GameState =
+    fun onChildResult(state: GameState, result: FrameResult, ctx: RuleContext): GameState =
         error("${this::class.simpleName} does not expect child results, got $result")
 }
 
 /** What a finished [Frame] hands to the frame below it. */
 sealed interface FrameResult
+
+/** A frame finished with nothing to report beyond its events. */
+data object Done : FrameResult
 
 /**
  * The outcome of a skill check.
@@ -86,8 +88,8 @@ fun GameState.replaceTop(frame: Frame): GameState {
  * parent the result is dropped — the events already record it — and the turn
  * structure resumes.
  */
-fun GameState.popWith(result: FrameResult, sink: MutableList<Event>): GameState {
+fun GameState.popWith(result: FrameResult, ctx: RuleContext): GameState {
     check(stack.isNotEmpty()) { "resolution stack is empty" }
     val popped = copy(stack = stack.dropLast(1))
-    return popped.topFrame?.onChildResult(popped, result, sink) ?: popped
+    return popped.topFrame?.onChildResult(popped, result, ctx) ?: popped
 }

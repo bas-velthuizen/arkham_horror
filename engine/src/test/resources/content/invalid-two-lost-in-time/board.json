@@ -1,0 +1,11 @@
+{
+  "version": "invalid-two-lost-in-time@test",
+  "cityLimits": [
+    { "id": "sky", "name": "The Sky", "kind": "SKY" },
+    { "id": "outskirts", "name": "The Outskirts", "kind": "OUTSKIRTS" },
+    { "id": "lost-in-time-and-space", "name": "Lost in Time and Space", "kind": "LOST_IN_TIME_AND_SPACE" },
+    { "id": "lost-in-time-and-space-2", "name": "Lost in Time and Space (again)", "kind": "LOST_IN_TIME_AND_SPACE" }
+  ],
+  "neighborhoods": [],
+  "otherWorlds": []
+}

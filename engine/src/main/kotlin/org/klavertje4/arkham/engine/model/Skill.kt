@@ -1,5 +1,7 @@
 package org.klavertje4.arkham.engine.model
 
+import kotlin.math.abs
+
 /** The six investigator skills, each a dice pool for checks. */
 enum class Skill { SPEED, SNEAK, FIGHT, WILL, LORE, LUCK }
 
@@ -24,8 +26,9 @@ enum class CheckKind(val baseSkill: Skill) {
 }
 
 /**
- * An investigator's current skill values. Step 3 derives these from the skill
- * sliders; until then they are set directly.
+ * An investigator's current skill values, as read off the skill sliders
+ * ([SkillSheet.skillsAt]). Item and card bonuses are added on top by the rules
+ * that use them.
  */
 data class Skills(
     val speed: Int,
@@ -49,6 +52,61 @@ data class Skills(
         Skill.LORE -> lore
         Skill.LUCK -> luck
     }
+}
+
+/**
+ * One slider track pairing two skills: four positions, each giving a value for
+ * the upper skill ([first]) and the lower one ([second]). Moving the slider
+ * raises one skill and lowers its partner.
+ */
+data class SliderTrack(val positions: List<Pair<Int, Int>>) {
+    init {
+        require(positions.size == POSITIONS) { "a slider track has $POSITIONS positions, got ${positions.size}" }
+    }
+
+    fun first(position: Int): Int = positions[position].first
+
+    fun second(position: Int): Int = positions[position].second
+
+    companion object {
+        const val POSITIONS = 4
+    }
+}
+
+/** The three slider tracks printed on an investigator sheet. */
+data class SkillSheet(
+    val speedSneak: SliderTrack,
+    val fightWill: SliderTrack,
+    val loreLuck: SliderTrack,
+) {
+    fun skillsAt(sliders: SliderPositions) = Skills(
+        speed = speedSneak.first(sliders.speedSneak),
+        sneak = speedSneak.second(sliders.speedSneak),
+        fight = fightWill.first(sliders.fightWill),
+        will = fightWill.second(sliders.fightWill),
+        lore = loreLuck.first(sliders.loreLuck),
+        luck = loreLuck.second(sliders.loreLuck),
+    )
+}
+
+/**
+ * Where the three sliders sit, each a position `0..3` on its [SliderTrack]
+ * (0 = leftmost: lowest upper skill, highest lower skill).
+ */
+data class SliderPositions(
+    val speedSneak: Int,
+    val fightWill: Int,
+    val loreLuck: Int,
+) {
+    init {
+        require(listOf(speedSneak, fightWill, loreLuck).all { it in 0 until SliderTrack.POSITIONS }) {
+            "slider positions must be 0..${SliderTrack.POSITIONS - 1}: $this"
+        }
+    }
+
+    /** Total stops moved to get from here to [other] — what Focus limits in Upkeep. */
+    fun stopsTo(other: SliderPositions): Int =
+        abs(speedSneak - other.speedSneak) + abs(fightWill - other.fightWill) + abs(loreLuck - other.loreLuck)
 }
 
 /**

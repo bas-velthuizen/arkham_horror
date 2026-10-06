@@ -1,20 +1,25 @@
 package org.klavertje4.arkham.engine.content
 
 import org.klavertje4.arkham.engine.model.ContentVersion
+import org.klavertje4.arkham.engine.model.InvestigatorId
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * An immutable, loaded content set — everything static a game is bound to.
  *
- * Milestone-1 step 1 carries the [board] only. Later build steps add
- * `investigators`, `monsters`, `ancientOnes`, `gateMarkers`, and the card decks;
+ * Carries the [board] and the [investigators] sheets. Later build steps add
+ * `monsters`, `ancientOnes`, `gateMarkers`, and the card decks;
  * a game stores its [ContentVersion] so an in-progress game keeps the content it
  * started with.
  */
 data class Content(
     val version: ContentVersion,
     val board: Board,
-)
+    val investigators: Map<InvestigatorId, Investigator>,
+) {
+    fun investigator(id: InvestigatorId): Investigator =
+        investigators[id] ?: error("no investigator '${id.value}' in content ${version.value}")
+}
 
 /**
  * Loads and caches content sets by id. Content is loaded once per set and shared

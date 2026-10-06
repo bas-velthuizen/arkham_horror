@@ -3,22 +3,46 @@ package org.klavertje4.arkham.engine.model
 /**
  * One investigator's in-game state, indexed by seat in [GameState.investigators].
  *
- * Minimal for build-order step 2: only what skill checks need. Step 3 adds the
- * skill sliders and focus (deriving [skills] from them), position, Sanity /
- * Stamina, money, possessions, and the remaining statuses.
+ * Set up from the investigator's sheet (`Engine.newGame`); the sheet's
+ * [SkillSheet] is copied in so the state is self-contained. Possessions,
+ * trophies and the remaining statuses (arrested, retainer, …) arrive with the
+ * build-order steps that use them.
  *
- * @property id       which investigator (content id)
- * @property skills   current skill values
- * @property clues    clue tokens held; each can be spent on a check for one extra die
- * @property blessing Blessed / Cursed status, which shifts the success threshold
+ * @property sheet     the printed slider tracks; [skills] reads them at [sliders]
+ * @property focus     slider stops the investigator may move each Upkeep
+ * @property position  the area the investigator is in: an Arkham location or
+ *                     street, an Other World area, or Lost in Time and Space
+ * @property delayed   skips their next movement (then stands back up)
+ * @property explored  holds an explored marker: has returned from the Other
+ *                     World whose gate is at [position]. Lost on leaving.
+ * @property ability   the sheet's special ability, which some rules check for
+ * @property clues     clue tokens held; each can be spent on a check for an extra die
+ * @property blessing  Blessed / Cursed status, which shifts the success threshold
  */
 data class InvestigatorState(
     val id: InvestigatorId,
-    val skills: Skills,
+    val sheet: SkillSheet,
+    val sliders: SliderPositions,
+    val focus: Int,
+    val maxSanity: Int,
+    val maxStamina: Int,
+    val sanity: Int = maxSanity,
+    val stamina: Int = maxStamina,
+    val money: Int = 0,
     val clues: Int = 0,
     val blessing: Blessing = Blessing.NONE,
+    val position: AreaId,
+    val delayed: Boolean = false,
+    val explored: Boolean = false,
+    val ability: AbilityId? = null,
 ) {
     init {
+        require(focus >= 0) { "focus cannot be negative, was $focus" }
+        require(sanity in 0..maxSanity) { "sanity $sanity outside 0..$maxSanity" }
+        require(stamina in 0..maxStamina) { "stamina $stamina outside 0..$maxStamina" }
+        require(money >= 0) { "money cannot be negative, was $money" }
         require(clues >= 0) { "clues cannot be negative, was $clues" }
     }
+
+    val skills: Skills get() = sheet.skillsAt(sliders)
 }

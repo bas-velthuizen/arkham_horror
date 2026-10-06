@@ -1,0 +1,9 @@
+{
+  "version": "invalid-no-lost-in-time@test",
+  "cityLimits": [
+    { "id": "sky", "name": "The Sky", "kind": "SKY" },
+    { "id": "outskirts", "name": "The Outskirts", "kind": "OUTSKIRTS" }
+  ],
+  "neighborhoods": [],
+  "otherWorlds": []
+}

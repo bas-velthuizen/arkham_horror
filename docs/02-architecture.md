@@ -4,8 +4,8 @@ Phase 2. Builds on `01-rules-and-entities.md`. Locks in the technical design
 before we write code.
 
 **Milestone-1 decisions (confirmed):** Ancient One = **Yig**; **2** pre-selected
-investigators; card content = **schema + small playable subset** now, bulk
-transcription later; **real** final battle.
+investigators (Kate Winthrop, Joe Diamond); card content = **schema + small
+playable subset** now, bulk transcription later; **real** final battle.
 
 ---
 
@@ -107,7 +107,7 @@ Everything is an immutable `data class`. A "reducer" copies with changes.
 ### 3.2 Command / Event / Prompt
 
 - **Command** — a player intent, always tagged with the acting `seat`. Examples:
-  `AdjustSliders`, `DeclareMovementPath`, `PickUpClues`, `EnterGate`,
+  `SetSliders`, `MoveTo`, `EndMovement`, `ChooseArea`, `EnterGate`,
   `ChooseFightOrEvade`, `DeclareCombatItems`, `SpendClue`,
   `StopSpendingClues`, `AttemptCloseGate`, `SealWithClues`, `SealWithElderSign`,
   `EndPhaseAction`, `CastSpell`, `TradeItems`, `FinalBattleAttack`.
@@ -121,12 +121,15 @@ Everything is an immutable `data class`. A "reducer" copies with changes.
   `type`, and the legal option space (e.g. `MovementPrompt(seat, pointsLeft,
   reachable: Set<AreaId>)`, `FightOrEvadePrompt(seat, monsterId, canFlee)`,
   `SpendCluePrompt(seat, kind, dice, successes, difficulty, cluesAvailable)`,
-  `SliderPrompt(seat, focus, currentSliders)`).
+  `SliderPrompt(seat, current, maxStops)`, `ChooseAreaPrompt(seat, reason,
+  choices)`).
 
 ### 3.3 The loop
 
 ```kotlin
-object Engine {
+class Engine(val content: Content) {   // bound to the game's content set
+    fun newGame(id: GameId, seed: Long, investigators: List<InvestigatorId>): Pair<GameState, List<Event>>
+
     /** Advance until input is required or the game ends. */
     tailrec fun run(s: GameState, sink: MutableList<Event>): GameState =
         if (s.awaiting != null || s.phase == Phase.GAME_OVER) s
@@ -137,9 +140,14 @@ object Engine {
     fun step(s: GameState, sink: MutableList<Event>): GameState
 
     /** Validate a player command against s.awaiting, apply it, then run(). */
-    fun apply(s: GameState, cmd: Command): Result<GameState>
+    fun apply(s: GameState, cmd: Command): Result<Pair<GameState, List<Event>>>
 }
 ```
+
+`Engine` is a class bound to one immutable `Content`, because rules need the
+board graph and investigator sheets; the `GameSession` holds the engine for its
+game's content version. Rules reach the content through a `RuleContext`
+(content + event sink) passed to every frame call.
 
 `apply` rejects a command that doesn't match `awaiting` (wrong seat, illegal
 option, stale). On success it emits events, clears/replaces `awaiting`, and calls
@@ -188,15 +196,19 @@ parent's context into every purpose.
 
 ```kotlin
 interface Frame {
-    fun step(s: GameState, sink: MutableList<Event>): GameState           // one automatic transition
-    fun apply(s: GameState, cmd: Command, sink: MutableList<Event>): GameState  // answer to s.awaiting
-    fun onChildResult(s: GameState, r: FrameResult, sink: MutableList<Event>): GameState
+    fun step(s: GameState, ctx: RuleContext): GameState                // one automatic transition
+    fun apply(s: GameState, cmd: Command, ctx: RuleContext): GameState // answer to s.awaiting
+    fun onChildResult(s: GameState, r: FrameResult, ctx: RuleContext): GameState
 }
 ```
 
 - While the stack is non-empty, `Engine.step` delegates to the top frame and
-  `Engine.apply` routes the awaited command to it. With an empty stack, `step`
-  advances the turn structure.
+  `Engine.apply` routes the awaited command to it.
+- **Phases are frames too (step 3).** Entering a phase pushes a
+  `SeatOrderFrame`, which runs that phase's per-investigator frame for each seat
+  clockwise from the First Player. So an **empty stack means the current phase
+  is over**, and `step` enters the next one. Phases without rules yet push
+  nothing and pass straight through.
 - A frame records its progress by replacing itself on top, starts a sub-rule by
   pushing a child frame, and finishes by popping with a typed `FrameResult`
   (e.g. `CheckResult`), which is handed to the frame below it.
@@ -210,10 +222,35 @@ spending can help**: the investigator has clues *and* the check is still
 failing. A check where extra successes count (the final battle) sets
 `offerCluesWhenPassed` to keep offering clues after it passes.
 
-**Investigator state** (step 2) holds only what checks need: the six skill
-values, clues, and a single `Blessing` (NONE / BLESSED / CURSED, so blessed and
-cursed can't both be set). Step 3 adds sliders/focus (deriving the skills),
-position, Sanity/Stamina, money and possessions.
+**Investigator state** holds a copy of the sheet's slider tracks plus the
+slider positions, and derives the six skills from them. It also holds Focus,
+Sanity/Stamina, money, clues, position, delayed / explored markers, the sheet's
+ability, and a single `Blessing` (NONE / BLESSED / CURSED, so blessed and cursed
+can't both be set). Possessions arrive with the card decks.
+
+**Setup, Upkeep and Movement (step 3):**
+
+- **Setup** is its own phase (`Phase.SETUP`) before turn 1. `Engine.newGame`
+  places each investigator at home with the sheet's resources and puts a clue
+  token on every unstable location (except one a sheet excludes, such as Kate
+  Winthrop's Science Building). Then each seat places sliders freely.
+- **Upkeep** runs in seat order, one prompt at a time (a single seat is ever
+  awaited). An investigator whose Lost-in-Time-and-Space turn is over picks any
+  Arkham area to return to, then everyone moves sliders up to Focus stops.
+  Submitting the current positions keeps them.
+- **Arkham movement is one step at a time:** `MoveTo(adjacentArea)` costs one
+  point, `EndMovement` stops, and running out of points stops automatically.
+  Monster evade/fight (step 4/6) then slots in between steps. Clue tokens are
+  picked up automatically where movement ends; leaving an area loses the
+  explored marker. A delayed investigator stands up instead of moving.
+- **Other World movement** is automatic: area 1 → area 2 → back through an open
+  gate to that world (choosing if there are several; an explored marker is
+  taken), or Lost in Time and Space (delayed) if there is none. Until step 4
+  brings gate markers, `BoardState.openGates` maps a location to the Other
+  World its gate leads to.
+- **Investigators:** Kate Winthrop and Joe Diamond, transcribed from photos of
+  their sheets (`docs/*-front.jpg`). Joe's Hunches (two dice per clue spent) is
+  implemented in `CheckFrame`; Kate's Science! waits for gates and monsters.
 
 ---
 

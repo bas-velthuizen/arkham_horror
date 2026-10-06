@@ -1,6 +1,8 @@
 package org.klavertje4.arkham.engine.prompt
 
+import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.CheckKind
+import org.klavertje4.arkham.engine.model.SliderPositions
 
 /**
  * What player input the engine is currently blocked on.
@@ -49,4 +51,52 @@ data class SpendCluePrompt(
     val successes: Int,
     val difficulty: Int,
     val cluesAvailable: Int,
+) : PendingPrompt
+
+/**
+ * Place the skill sliders, answered by
+ * [org.klavertje4.arkham.engine.command.SetSliders].
+ *
+ * @property current  where the sliders are now
+ * @property maxStops how many stops in total they may move (the investigator's
+ *                    Focus), or null to place them freely (setup)
+ */
+data class SliderPrompt(
+    override val seat: Int,
+    val current: SliderPositions,
+    val maxStops: Int?,
+) : PendingPrompt
+
+/**
+ * Arkham movement: step to an adjacent area
+ * ([org.klavertje4.arkham.engine.command.MoveTo]) or stop
+ * ([org.klavertje4.arkham.engine.command.EndMovement]).
+ *
+ * @property pointsLeft movement points remaining (≥ 1)
+ * @property reachable  areas one step away that may be entered
+ */
+data class MovePrompt(
+    override val seat: Int,
+    val position: AreaId,
+    val pointsLeft: Int,
+    val reachable: Set<AreaId>,
+) : PendingPrompt
+
+/** Why a [ChooseAreaPrompt] was raised. */
+enum class ChooseAreaReason {
+    /** Returning from an Other World with several open gates leading back. */
+    RETURN_FROM_OTHER_WORLD,
+
+    /** Leaving Lost in Time and Space for any Arkham location or street. */
+    RETURN_FROM_LOST_IN_TIME_AND_SPACE,
+}
+
+/**
+ * Pick an area to be placed in, answered by
+ * [org.klavertje4.arkham.engine.command.ChooseArea].
+ */
+data class ChooseAreaPrompt(
+    override val seat: Int,
+    val reason: ChooseAreaReason,
+    val choices: Set<AreaId>,
 ) : PendingPrompt
