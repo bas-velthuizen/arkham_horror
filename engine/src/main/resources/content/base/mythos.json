@@ -1,0 +1,154 @@
+{
+  "review": [
+    "UNVERIFIED subset (milestone 1): card names, types and environment kinds are from memory; gate locations, clue locations, movement boxes and missing texts are placeholders until checked against the physical cards.",
+    "Cards without text have no step-4 effect beyond gate, clue and monster movement. Implemented abilities: Big Storm Sweeps Arkham!, Feds Raid Arkham!, Icy Conditions.",
+    "gateLocation and clueLocation must be unstable locations; a symbol may appear in only one movement box."
+  ],
+  "cards": [
+    {
+      "id": "big-storm-sweeps-arkham",
+      "name": "Big Storm Sweeps Arkham!",
+      "type": "HEADLINE",
+      "gateLocation": "unvisited-isle",
+      "clueLocation": "the-witch-house",
+      "blackMoves": [
+        "SLASH"
+      ],
+      "whiteMoves": [
+        "SQUARE",
+        "HEXAGON"
+      ],
+      "text": "All monsters in the Sky and the Outskirts are returned to the monster cup."
+    },
+    {
+      "id": "feds-raid-arkham",
+      "name": "Feds Raid Arkham!",
+      "type": "HEADLINE",
+      "gateLocation": "the-unnamable",
+      "clueLocation": "science-building",
+      "blackMoves": [
+        "CIRCLE"
+      ],
+      "whiteMoves": [
+        "CRESCENT"
+      ],
+      "text": "All monsters in the streets are returned to the monster cup. Monsters in locations and the Sky are unaffected."
+    },
+    {
+      "id": "all-quiet-in-arkham",
+      "name": "All Quiet in Arkham!",
+      "type": "HEADLINE",
+      "gateLocation": "graveyard",
+      "clueLocation": "black-cave",
+      "blackMoves": [
+        "HEXAGON"
+      ],
+      "whiteMoves": [
+        "DIAMOND",
+        "STAR"
+      ]
+    },
+    {
+      "id": "ghost-ship-docks-by-itself",
+      "name": "Ghost Ship Docks by Itself!",
+      "type": "HEADLINE",
+      "gateLocation": "black-cave",
+      "clueLocation": "unvisited-isle",
+      "blackMoves": [
+        "TRIANGLE",
+        "STAR"
+      ],
+      "whiteMoves": [
+        "CIRCLE"
+      ]
+    },
+    {
+      "id": "icy-conditions",
+      "name": "Icy Conditions",
+      "type": "ENVIRONMENT",
+      "environment": "WEATHER",
+      "gateLocation": "woods",
+      "clueLocation": "historical-society",
+      "blackMoves": [
+        "SQUARE"
+      ],
+      "whiteMoves": [
+        "SLASH",
+        "TRIANGLE"
+      ],
+      "text": "Investigators receive 1 less movement point during the Movement Phase. Fast monsters move like normal monsters."
+    },
+    {
+      "id": "heat-wave",
+      "name": "Heat Wave",
+      "type": "ENVIRONMENT",
+      "environment": "WEATHER",
+      "gateLocation": "historical-society",
+      "clueLocation": "independence-square",
+      "blackMoves": [
+        "CRESCENT"
+      ],
+      "whiteMoves": [
+        "CIRCLE",
+        "DIAMOND"
+      ]
+    },
+    {
+      "id": "planetary-alignment",
+      "name": "Planetary Alignment",
+      "type": "ENVIRONMENT",
+      "environment": "MYSTIC",
+      "gateLocation": "silver-twilight-lodge",
+      "clueLocation": "hibbs-roadhouse",
+      "blackMoves": [
+        "STAR"
+      ],
+      "whiteMoves": [
+        "HEXAGON"
+      ]
+    },
+    {
+      "id": "curfew-enforced",
+      "name": "Curfew Enforced",
+      "type": "ENVIRONMENT",
+      "environment": "URBAN",
+      "gateLocation": "independence-square",
+      "clueLocation": "graveyard",
+      "blackMoves": [
+        "DIAMOND",
+        "CRESCENT"
+      ],
+      "whiteMoves": [
+        "TRIANGLE"
+      ]
+    },
+    {
+      "id": "the-terrible-experiment",
+      "name": "The Terrible Experiment",
+      "type": "RUMOR",
+      "gateLocation": "hibbs-roadhouse",
+      "clueLocation": "woods",
+      "blackMoves": [
+        "CIRCLE",
+        "SLASH"
+      ],
+      "whiteMoves": [
+        "SQUARE"
+      ]
+    },
+    {
+      "id": "disturbing-the-dead",
+      "name": "Disturbing the Dead",
+      "type": "RUMOR",
+      "gateLocation": "the-witch-house",
+      "clueLocation": "silver-twilight-lodge",
+      "blackMoves": [
+        "TRIANGLE"
+      ],
+      "whiteMoves": [
+        "CRESCENT",
+        "STAR"
+      ]
+    }
+  ]
+}

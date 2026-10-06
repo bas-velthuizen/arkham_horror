@@ -1,0 +1,19 @@
+{
+  "review": [
+    "UNVERIFIED: transcribed 2026-10-06 from memory, not from the Ancient One sheet. Only doomTrack is used by build-order step 4; the text fields matter from step 6/8 on and need checking first."
+  ],
+  "ancientOnes": [
+    {
+      "id": "yig",
+      "name": "Yig",
+      "doomTrack": 10,
+      "combatRating": 1,
+      "maskMonsters": false,
+      "defenses": "None.",
+      "worshippers": "Yig's worshippers are Cultists. Cultists have toughness 2 (instead of 1).",
+      "power": "Yig's Anger: whenever a Cultist is defeated or an investigator is lost in time and space, add 1 doom token to Yig's doom track.",
+      "startOfBattle": "All investigators are cursed.",
+      "attack": "Each investigator must pass a Speed (+1) check or lose 1 Sanity and 1 Stamina. This check's modifier decreases by 1 each turn."
+    }
+  ]
+}

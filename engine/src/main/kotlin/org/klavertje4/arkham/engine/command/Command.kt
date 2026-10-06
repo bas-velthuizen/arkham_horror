@@ -47,3 +47,6 @@ data class EndMovement(override val seat: Int) : Command
 
 /** Pick one of the areas offered by a [org.klavertje4.arkham.engine.prompt.ChooseAreaPrompt]. */
 data class ChooseArea(override val seat: Int, val area: AreaId) : Command
+
+/** Pick one investigator (by [target] seat) offered by a [org.klavertje4.arkham.engine.prompt.ChooseInvestigatorPrompt]. */
+data class ChooseInvestigator(override val seat: Int, val target: Int) : Command

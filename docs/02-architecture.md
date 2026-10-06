@@ -240,17 +240,58 @@ can't both be set). Possessions arrive with the card decks.
   Submitting the current positions keeps them.
 - **Arkham movement is one step at a time:** `MoveTo(adjacentArea)` costs one
   point, `EndMovement` stops, and running out of points stops automatically.
-  Monster evade/fight (step 4/6) then slots in between steps. Clue tokens are
+  Monster evade/fight (step 6) then slots in between steps. Clue tokens are
   picked up automatically where movement ends; leaving an area loses the
   explored marker. A delayed investigator stands up instead of moving.
 - **Other World movement** is automatic: area 1 → area 2 → back through an open
   gate to that world (choosing if there are several; an explored marker is
-  taken), or Lost in Time and Space (delayed) if there is none. Until step 4
-  brings gate markers, `BoardState.openGates` maps a location to the Other
-  World its gate leads to.
+  taken), or Lost in Time and Space (delayed) if there is none.
 - **Investigators:** Kate Winthrop and Joe Diamond, transcribed from photos of
   their sheets (`docs/*-front.jpg`). Joe's Hunches (two dice per clue spent) is
-  implemented in `CheckFrame`; Kate's Science! waits for gates and monsters.
+  implemented in `CheckFrame`; Kate's Science! in step 4.
+
+**Mythos (step 4):**
+
+- **State.** `BoardState` holds clues, open gates (location → gate marker),
+  monsters (marker → area, including the Sky and the Outskirts), elder signs
+  and closed locations. `GameState` adds the Ancient One, doom, terror, the
+  monster cup, the gate-marker stack and the Mythos deck (`MythosState`: draw
+  pile, discards, the Environment and Rumor in play). Monster *kinds* are
+  content (`MonsterId`); the cup and board hold *markers* (`cultist-3`).
+- **Setup** shuffles the gate markers and the Mythos deck and fills the cup
+  (mask monsters only for an Ancient One that uses them). After the sliders,
+  the first Mythos card resolves like any other, except Rumors are discarded
+  and redrawn.
+- **The phase** is a `MythosFrame`: draw → gate → clue → move monsters →
+  ability. A gate opening draws a marker, adds doom, discards the clues there
+  and draws investigators through (delayed); then a monster appears (two from
+  5 players). An open gate there means a **surge** (`SurgeFrame`); the first
+  player places monsters that don't split evenly. An elder sign, or Kate
+  Winthrop standing there (Science!), stops the gate. Several investigators on
+  the clue location → the first player picks who takes it.
+- **Monster limit / Outskirts / terror** follow `01-rules-and-entities.md` §4.
+  Shop closures are content (`closesAtTerror` on the location in `board.json`).
+  Returning an Ally at each terror step waits for the Ally deck.
+- **Monster movement** (`MonsterMovementFrame`): normal, fast, stationary and
+  flying per the rulebook; unique monsters by handler (`UniqueMovement`:
+  Chthonian, Hound of Tindalos). Ties (flying Sneak ties, equally near Hound
+  targets) are the first player's choice.
+- **Card abilities** are Kotlin handlers keyed by card id (`MythosAbilities`).
+  Implemented: Big Storm Sweeps Arkham!, Feds Raid Arkham!, Icy Conditions.
+  Other cards only open their gate, place their clue and move monsters. A new
+  Environment replaces the one in play; a Rumor drawn while one is in play is
+  discarded. Rumor pass/fail conditions come later.
+- **Awakening.** Step 4 detects every awaken condition it can trigger: doom
+  track full, too many gates, no gate markers, empty cup, and terror 10 with
+  twice the normal monster limit. Awakening fills the doom track, clears the
+  resolution stack and enters `Phase.FINAL_BATTLE`, where `Engine.run` stops
+  until step 8 implements the battle.
+- **Deferred to step 6:** monsters interrupting investigator movement, and
+  the fate of an investigator a Chthonian drops to 0 Stamina.
+- **Content** (`monsters.json`, `gate-markers.json`, `ancient-ones.json`,
+  `mythos.json`) was transcribed from memory and is marked **unverified**
+  until checked against the physical components.
+- Test fixtures with an empty Mythos deck and discard pile skip the phase.
 
 ---
 

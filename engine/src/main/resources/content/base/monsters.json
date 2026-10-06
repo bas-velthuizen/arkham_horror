@@ -1,0 +1,574 @@
+{
+  "review": [
+    "UNVERIFIED: transcribed 2026-10-06 from memory, not from the physical markers. Check every stat, count, dimension symbol and movement type against the monster markers before relying on it.",
+    "60 markers in total. Mask monsters (mask: true) only go in the cup when the Ancient One is Nyarlathotep.",
+    "horror: null means the monster has no Horror check (printed '-').",
+    "Only the movement side (dimension, movement, awareness) is used by build-order step 4; the combat side arrives in step 6."
+  ],
+  "monsters": [
+    {
+      "id": "byakhee",
+      "name": "Byakhee",
+      "count": 3,
+      "dimension": "CIRCLE",
+      "movement": "FLYING",
+      "awareness": -2,
+      "horror": {
+        "rating": -1,
+        "damage": 1
+      },
+      "combat": {
+        "rating": 0,
+        "damage": 2
+      },
+      "toughness": 1
+    },
+    {
+      "id": "chthonian",
+      "name": "Chthonian",
+      "count": 2,
+      "dimension": "TRIANGLE",
+      "movement": "UNIQUE",
+      "awareness": 1,
+      "horror": {
+        "rating": -2,
+        "damage": 2
+      },
+      "combat": {
+        "rating": -3,
+        "damage": 3
+      },
+      "toughness": 3,
+      "text": "Movement: instead of moving, roll a die. On a 4-6, all investigators in Arkham lose 1 Stamina."
+    },
+    {
+      "id": "cultist",
+      "name": "Cultist",
+      "count": 6,
+      "dimension": "CRESCENT",
+      "movement": "NORMAL",
+      "awareness": -3,
+      "horror": null,
+      "combat": {
+        "rating": 1,
+        "damage": 1
+      },
+      "toughness": 1
+    },
+    {
+      "id": "dark-young",
+      "name": "Dark Young",
+      "count": 3,
+      "dimension": "HEXAGON",
+      "movement": "STATIONARY",
+      "awareness": -2,
+      "horror": {
+        "rating": 0,
+        "damage": 3
+      },
+      "combat": {
+        "rating": -1,
+        "damage": 3
+      },
+      "toughness": 3,
+      "abilities": [
+        "PHYSICAL_RESISTANCE"
+      ],
+      "nightmarish": 1
+    },
+    {
+      "id": "dhole",
+      "name": "Dhole",
+      "count": 1,
+      "dimension": "CIRCLE",
+      "movement": "NORMAL",
+      "awareness": -1,
+      "horror": {
+        "rating": -1,
+        "damage": 4
+      },
+      "combat": {
+        "rating": -3,
+        "damage": 4
+      },
+      "toughness": 3,
+      "abilities": [
+        "PHYSICAL_RESISTANCE",
+        "MAGICAL_RESISTANCE"
+      ],
+      "nightmarish": 1,
+      "overwhelming": 1
+    },
+    {
+      "id": "dimensional-shambler",
+      "name": "Dimensional Shambler",
+      "count": 2,
+      "dimension": "SQUARE",
+      "movement": "FAST",
+      "awareness": -3,
+      "horror": {
+        "rating": -2,
+        "damage": 1
+      },
+      "combat": {
+        "rating": -2,
+        "damage": 0
+      },
+      "toughness": 1,
+      "text": "If you fail a Combat check against the Dimensional Shambler, you are lost in time and space."
+    },
+    {
+      "id": "elder-thing",
+      "name": "Elder Thing",
+      "count": 2,
+      "dimension": "DIAMOND",
+      "movement": "NORMAL",
+      "awareness": -2,
+      "horror": {
+        "rating": -3,
+        "damage": 2
+      },
+      "combat": {
+        "rating": 0,
+        "damage": 1
+      },
+      "toughness": 2,
+      "text": "When you fail a Combat check against the Elder Thing, you must discard 1 of your Weapons or Spells (your choice), if able."
+    },
+    {
+      "id": "fire-vampire",
+      "name": "Fire Vampire",
+      "count": 2,
+      "dimension": "STAR",
+      "movement": "FLYING",
+      "awareness": 0,
+      "horror": null,
+      "combat": {
+        "rating": 2,
+        "damage": 2
+      },
+      "toughness": 1,
+      "abilities": [
+        "AMBUSH",
+        "PHYSICAL_IMMUNITY"
+      ]
+    },
+    {
+      "id": "flying-polyp",
+      "name": "Flying Polyp",
+      "count": 1,
+      "dimension": "HEXAGON",
+      "movement": "FLYING",
+      "awareness": 0,
+      "horror": {
+        "rating": -2,
+        "damage": 4
+      },
+      "combat": {
+        "rating": -3,
+        "damage": 3
+      },
+      "toughness": 3,
+      "abilities": [
+        "PHYSICAL_RESISTANCE"
+      ],
+      "nightmarish": 1,
+      "overwhelming": 1
+    },
+    {
+      "id": "formless-spawn",
+      "name": "Formless Spawn",
+      "count": 2,
+      "dimension": "HEXAGON",
+      "movement": "NORMAL",
+      "awareness": 0,
+      "horror": {
+        "rating": -1,
+        "damage": 2
+      },
+      "combat": {
+        "rating": -2,
+        "damage": 2
+      },
+      "toughness": 2,
+      "abilities": [
+        "PHYSICAL_IMMUNITY"
+      ]
+    },
+    {
+      "id": "ghost",
+      "name": "Ghost",
+      "count": 3,
+      "dimension": "CRESCENT",
+      "movement": "STATIONARY",
+      "awareness": -3,
+      "horror": {
+        "rating": -2,
+        "damage": 2
+      },
+      "combat": {
+        "rating": -3,
+        "damage": 2
+      },
+      "toughness": 1,
+      "abilities": [
+        "PHYSICAL_IMMUNITY",
+        "UNDEAD"
+      ]
+    },
+    {
+      "id": "ghoul",
+      "name": "Ghoul",
+      "count": 3,
+      "dimension": "HEXAGON",
+      "movement": "NORMAL",
+      "awareness": -3,
+      "horror": {
+        "rating": 0,
+        "damage": 1
+      },
+      "combat": {
+        "rating": -1,
+        "damage": 1
+      },
+      "toughness": 1,
+      "abilities": [
+        "AMBUSH"
+      ]
+    },
+    {
+      "id": "god-of-the-bloody-tongue",
+      "name": "God of the Bloody Tongue",
+      "count": 1,
+      "dimension": "TRIANGLE",
+      "movement": "NORMAL",
+      "awareness": 1,
+      "horror": {
+        "rating": -3,
+        "damage": 3
+      },
+      "combat": {
+        "rating": -4,
+        "damage": 4
+      },
+      "toughness": 4,
+      "abilities": [
+        "ENDLESS"
+      ],
+      "nightmarish": 1,
+      "overwhelming": 1,
+      "mask": true
+    },
+    {
+      "id": "gug",
+      "name": "Gug",
+      "count": 2,
+      "dimension": "SLASH",
+      "movement": "NORMAL",
+      "awareness": -1,
+      "horror": {
+        "rating": -2,
+        "damage": 4
+      },
+      "combat": {
+        "rating": -2,
+        "damage": 4
+      },
+      "toughness": 3,
+      "overwhelming": 1
+    },
+    {
+      "id": "haunter-of-the-dark",
+      "name": "Haunter of the Dark",
+      "count": 1,
+      "dimension": "SQUARE",
+      "movement": "FLYING",
+      "awareness": -3,
+      "horror": {
+        "rating": -2,
+        "damage": 2
+      },
+      "combat": {
+        "rating": -2,
+        "damage": 2
+      },
+      "toughness": 2,
+      "abilities": [
+        "ENDLESS"
+      ],
+      "mask": true
+    },
+    {
+      "id": "high-priest",
+      "name": "High Priest",
+      "count": 1,
+      "dimension": "CIRCLE",
+      "movement": "NORMAL",
+      "awareness": -2,
+      "horror": {
+        "rating": 1,
+        "damage": 1
+      },
+      "combat": {
+        "rating": -2,
+        "damage": 2
+      },
+      "toughness": 2,
+      "abilities": [
+        "MAGICAL_IMMUNITY"
+      ]
+    },
+    {
+      "id": "hound-of-tindalos",
+      "name": "Hound of Tindalos",
+      "count": 2,
+      "dimension": "SQUARE",
+      "movement": "UNIQUE",
+      "awareness": -1,
+      "horror": {
+        "rating": -2,
+        "damage": 4
+      },
+      "combat": {
+        "rating": -1,
+        "damage": 3
+      },
+      "toughness": 2,
+      "abilities": [
+        "PHYSICAL_IMMUNITY"
+      ],
+      "text": "Movement: the Hound of Tindalos moves directly to the location (not street) of the nearest investigator in Arkham. If there is none, it stays where it is."
+    },
+    {
+      "id": "maniac",
+      "name": "Maniac",
+      "count": 3,
+      "dimension": "CRESCENT",
+      "movement": "NORMAL",
+      "awareness": -1,
+      "horror": null,
+      "combat": {
+        "rating": 1,
+        "damage": 1
+      },
+      "toughness": 1,
+      "text": "If the terror level is at least 6, the Maniac has toughness 2 and Endless."
+    },
+    {
+      "id": "mi-go",
+      "name": "Mi-Go",
+      "count": 3,
+      "dimension": "CIRCLE",
+      "movement": "FLYING",
+      "awareness": -2,
+      "horror": {
+        "rating": -1,
+        "damage": 2
+      },
+      "combat": {
+        "rating": 0,
+        "damage": 1
+      },
+      "toughness": 1,
+      "text": "If you pass a Combat check against the Mi-Go, return it to the box and draw 1 Unique Item."
+    },
+    {
+      "id": "nightgaunt",
+      "name": "Nightgaunt",
+      "count": 2,
+      "dimension": "SLASH",
+      "movement": "FLYING",
+      "awareness": -2,
+      "horror": {
+        "rating": -1,
+        "damage": 1
+      },
+      "combat": {
+        "rating": -2,
+        "damage": 0
+      },
+      "toughness": 2,
+      "text": "If you fail a Combat check against the Nightgaunt, you are drawn through the nearest open gate."
+    },
+    {
+      "id": "the-black-man",
+      "name": "The Black Man",
+      "count": 1,
+      "dimension": "CRESCENT",
+      "movement": "NORMAL",
+      "awareness": -3,
+      "horror": {
+        "rating": -1,
+        "damage": 0
+      },
+      "combat": {
+        "rating": 0,
+        "damage": 0
+      },
+      "toughness": 1,
+      "abilities": [
+        "ENDLESS"
+      ],
+      "mask": true,
+      "text": "Instead of making a Combat check, pass a Luck (-1) check or be devoured."
+    },
+    {
+      "id": "the-bloated-woman",
+      "name": "The Bloated Woman",
+      "count": 1,
+      "dimension": "HEXAGON",
+      "movement": "NORMAL",
+      "awareness": -1,
+      "horror": {
+        "rating": -1,
+        "damage": 2
+      },
+      "combat": {
+        "rating": -2,
+        "damage": 2
+      },
+      "toughness": 2,
+      "abilities": [
+        "ENDLESS"
+      ],
+      "mask": true
+    },
+    {
+      "id": "the-dark-pharaoh",
+      "name": "The Dark Pharaoh",
+      "count": 1,
+      "dimension": "SLASH",
+      "movement": "NORMAL",
+      "awareness": -1,
+      "horror": {
+        "rating": -1,
+        "damage": 1
+      },
+      "combat": {
+        "rating": -3,
+        "damage": 3
+      },
+      "toughness": 2,
+      "abilities": [
+        "ENDLESS"
+      ],
+      "mask": true
+    },
+    {
+      "id": "shoggoth",
+      "name": "Shoggoth",
+      "count": 2,
+      "dimension": "DIAMOND",
+      "movement": "FAST",
+      "awareness": 0,
+      "horror": {
+        "rating": -1,
+        "damage": 3
+      },
+      "combat": {
+        "rating": -1,
+        "damage": 3
+      },
+      "toughness": 3,
+      "abilities": [
+        "PHYSICAL_RESISTANCE"
+      ],
+      "nightmarish": 1
+    },
+    {
+      "id": "star-spawn",
+      "name": "Star Spawn",
+      "count": 2,
+      "dimension": "CIRCLE",
+      "movement": "NORMAL",
+      "awareness": -1,
+      "horror": {
+        "rating": -3,
+        "damage": 2
+      },
+      "combat": {
+        "rating": -3,
+        "damage": 3
+      },
+      "toughness": 3
+    },
+    {
+      "id": "vampire",
+      "name": "Vampire",
+      "count": 1,
+      "dimension": "CRESCENT",
+      "movement": "NORMAL",
+      "awareness": -3,
+      "horror": {
+        "rating": 0,
+        "damage": 2
+      },
+      "combat": {
+        "rating": -3,
+        "damage": 3
+      },
+      "toughness": 2,
+      "abilities": [
+        "UNDEAD",
+        "PHYSICAL_RESISTANCE"
+      ]
+    },
+    {
+      "id": "warlock",
+      "name": "Warlock",
+      "count": 2,
+      "dimension": "CIRCLE",
+      "movement": "STATIONARY",
+      "awareness": -2,
+      "horror": {
+        "rating": -1,
+        "damage": 1
+      },
+      "combat": {
+        "rating": -3,
+        "damage": 1
+      },
+      "toughness": 2,
+      "abilities": [
+        "MAGICAL_IMMUNITY"
+      ]
+    },
+    {
+      "id": "witch",
+      "name": "Witch",
+      "count": 2,
+      "dimension": "CIRCLE",
+      "movement": "NORMAL",
+      "awareness": -1,
+      "horror": null,
+      "combat": {
+        "rating": -3,
+        "damage": 2
+      },
+      "toughness": 1,
+      "abilities": [
+        "MAGICAL_RESISTANCE"
+      ]
+    },
+    {
+      "id": "zombie",
+      "name": "Zombie",
+      "count": 3,
+      "dimension": "CRESCENT",
+      "movement": "NORMAL",
+      "awareness": 1,
+      "horror": {
+        "rating": -1,
+        "damage": 1
+      },
+      "combat": {
+        "rating": -1,
+        "damage": 2
+      },
+      "toughness": 1,
+      "abilities": [
+        "UNDEAD"
+      ]
+    }
+  ]
+}

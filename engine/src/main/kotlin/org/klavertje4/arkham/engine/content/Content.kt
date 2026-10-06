@@ -1,24 +1,52 @@
 package org.klavertje4.arkham.engine.content
 
+import org.klavertje4.arkham.engine.model.AncientOneId
 import org.klavertje4.arkham.engine.model.ContentVersion
+import org.klavertje4.arkham.engine.model.GateMarkerId
 import org.klavertje4.arkham.engine.model.InvestigatorId
+import org.klavertje4.arkham.engine.model.MonsterId
+import org.klavertje4.arkham.engine.model.MonsterMarkerId
+import org.klavertje4.arkham.engine.model.MythosCardId
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * An immutable, loaded content set — everything static a game is bound to.
  *
- * Carries the [board] and the [investigators] sheets. Later build steps add
- * `monsters`, `ancientOnes`, `gateMarkers`, and the card decks;
- * a game stores its [ContentVersion] so an in-progress game keeps the content it
- * started with.
+ * Carries the [board], the [investigators] sheets, the [monsters], the
+ * [gateMarkers], the [ancientOnes] and the Mythos deck ([mythosCards]). The
+ * other card decks arrive in later build steps. A game stores its
+ * [ContentVersion] so an in-progress game keeps the content it started with.
  */
 data class Content(
     val version: ContentVersion,
     val board: Board,
     val investigators: Map<InvestigatorId, Investigator>,
+    val monsters: Map<MonsterId, Monster>,
+    val gateMarkers: Map<GateMarkerId, GateMarker>,
+    val ancientOnes: Map<AncientOneId, AncientOne>,
+    val mythosCards: Map<MythosCardId, MythosCard>,
 ) {
+    /** Every monster marker (`<monster>-1` … `<monster>-<count>`) and its kind. */
+    val monsterMarkers: Map<MonsterMarkerId, Monster> = buildMap {
+        for (monster in monsters.values) {
+            for (n in 1..monster.count) put(MonsterMarkerId("${monster.id.value}-$n"), monster)
+        }
+    }
+
     fun investigator(id: InvestigatorId): Investigator =
         investigators[id] ?: error("no investigator '${id.value}' in content ${version.value}")
+
+    fun monster(marker: MonsterMarkerId): Monster =
+        monsterMarkers[marker] ?: error("no monster marker '${marker.value}' in content ${version.value}")
+
+    fun gateMarker(id: GateMarkerId): GateMarker =
+        gateMarkers[id] ?: error("no gate marker '${id.value}' in content ${version.value}")
+
+    fun ancientOne(id: AncientOneId): AncientOne =
+        ancientOnes[id] ?: error("no Ancient One '${id.value}' in content ${version.value}")
+
+    fun mythosCard(id: MythosCardId): MythosCard =
+        mythosCards[id] ?: error("no Mythos card '${id.value}' in content ${version.value}")
 }
 
 /**

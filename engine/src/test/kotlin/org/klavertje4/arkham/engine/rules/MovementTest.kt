@@ -23,7 +23,7 @@ import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.BoardState
 import org.klavertje4.arkham.engine.model.GameState
 import org.klavertje4.arkham.engine.model.InvestigatorState
-import org.klavertje4.arkham.engine.model.OtherWorldId
+import org.klavertje4.arkham.engine.model.GateMarkerId
 import org.klavertje4.arkham.engine.model.Phase
 import org.klavertje4.arkham.engine.prompt.ChooseAreaPrompt
 import org.klavertje4.arkham.engine.prompt.ChooseAreaReason
@@ -139,7 +139,7 @@ class MovementTest {
 
     @Test
     fun `from area 2 the investigator returns through the open gate and takes an explored marker`() {
-        val gates = BoardState(openGates = mapOf(woods to OtherWorldId("yuggoth"), southChurch to OtherWorldId("abyss")))
+        val gates = BoardState(gates = mapOf(woods to GateMarkerId("yuggoth-1"), southChurch to GateMarkerId("abyss-1")))
         val (state, events) = movement(investigator(position = yuggoth2), gates)
         state.investigator(0).position shouldBe woods
         state.investigator(0).explored shouldBe true
@@ -149,7 +149,7 @@ class MovementTest {
 
     @Test
     fun `with several gates to the world the investigator chooses where to return`() {
-        val gates = BoardState(openGates = mapOf(woods to OtherWorldId("yuggoth"), southChurch to OtherWorldId("yuggoth")))
+        val gates = BoardState(gates = mapOf(woods to GateMarkerId("yuggoth-1"), southChurch to GateMarkerId("yuggoth-2")))
         val (state, _) = movement(investigator(position = yuggoth2), gates)
         state.awaiting shouldBe ChooseAreaPrompt(0, ChooseAreaReason.RETURN_FROM_OTHER_WORLD, setOf(woods, southChurch))
 

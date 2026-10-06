@@ -47,10 +47,11 @@ enum class EncounterSymbol { BLUE, GREEN, RED, YELLOW }
  * A single area on the board — a location, a street, an Other World area, or a
  * city-limits area.
  *
- * @property unstable meaningful only for [AreaKind.LOCATION]; [Stability.STABLE]
- *   for everything else.
- * @property closed whether the area is currently sealed off (no entry). Always
- *   false at load; set at runtime by card effects.
+ * @property stability meaningful only for [AreaKind.LOCATION]; [Stability.STABLE]
+ *   for everything else. Whether a location is currently closed is game state
+ *   (`BoardState.closed`), not content.
+ * @property closesAtTerror the terror level at which this location (a shop)
+ *   closes for the rest of the game, if any.
  */
 data class Area(
     val id: AreaId,
@@ -59,7 +60,7 @@ data class Area(
     val neighborhood: NeighborhoodId?,
     val otherWorld: OtherWorldId?,
     val stability: Stability = Stability.STABLE,
-    val closed: Boolean = false,
+    val closesAtTerror: Int? = null,
 ) {
     val isUnstable: Boolean get() = stability == Stability.UNSTABLE
 }
@@ -155,9 +156,25 @@ class Board(
 
     val unstableLocations: List<Area> get() = areas.filter { it.isUnstable }
 
+    /** Locations that close when the terror level reaches [level]. */
+    fun closingAtTerror(level: Int): List<AreaId> = areas.filter { it.closesAtTerror == level }.map { it.id }
+
     /** Every location and street in Arkham — where investigators walk. */
     val arkhamAreas: List<Area> = areas.filter { it.kind == AreaKind.LOCATION || it.kind == AreaKind.STREET }
 
     /** The single Lost in Time and Space area. */
     val lostInTimeAndSpace: AreaId = areas.single { it.kind == AreaKind.LOST_IN_TIME_AND_SPACE }.id
+
+    /** The Sky, where flying monsters wait. */
+    val sky: AreaId = areas.single { it.kind == AreaKind.SKY }.id
+
+    /** The Outskirts, where monsters over the monster limit go. */
+    val outskirts: AreaId = areas.single { it.kind == AreaKind.OUTSKIRTS }.id
+
+    /** Whether [id] is an Arkham location or street. */
+    fun isArkham(id: AreaId): Boolean = area(id).kind.let { it == AreaKind.LOCATION || it == AreaKind.STREET }
+
+    /** The street of the neighborhood [location] belongs to. */
+    fun streetOf(location: AreaId): AreaId =
+        neighborhood(checkNotNull(area(location).neighborhood) { "'${location.value}' is not in a neighborhood" }).street
 }

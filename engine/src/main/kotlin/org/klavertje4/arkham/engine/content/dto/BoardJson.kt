@@ -61,6 +61,8 @@ data class LocationJson(
      * its street. Empty until transcribed from the board.
      */
     val arrowToStreet: List<String> = emptyList(),
+    /** The terror level at which this shop closes, if it is one. */
+    val closesAtTerror: Int? = null,
 )
 
 @Serializable

@@ -1,8 +1,13 @@
 package org.klavertje4.arkham.engine
 
 import org.klavertje4.arkham.engine.content.ContentRegistry
+import org.klavertje4.arkham.engine.content.DimensionSymbol
+import org.klavertje4.arkham.engine.content.EnvironmentKind
+import org.klavertje4.arkham.engine.content.MythosCard
+import org.klavertje4.arkham.engine.content.MythosType
 import org.klavertje4.arkham.engine.event.Event
 import org.klavertje4.arkham.engine.model.AbilityId
+import org.klavertje4.arkham.engine.model.AncientOneId
 import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.Blessing
 import org.klavertje4.arkham.engine.model.BoardState
@@ -10,6 +15,7 @@ import org.klavertje4.arkham.engine.model.GameId
 import org.klavertje4.arkham.engine.model.GameState
 import org.klavertje4.arkham.engine.model.InvestigatorId
 import org.klavertje4.arkham.engine.model.InvestigatorState
+import org.klavertje4.arkham.engine.model.MythosCardId
 import org.klavertje4.arkham.engine.model.Phase
 import org.klavertje4.arkham.engine.model.RngState
 import org.klavertje4.arkham.engine.model.SkillSheet
@@ -51,7 +57,11 @@ object TestGames {
         ability = ability,
     )
 
-    /** A game state with an empty resolution stack, as if [phase] had just finished. */
+    /**
+     * A game state with an empty resolution stack, as if [phase] had just
+     * finished. Its Mythos deck is empty unless a test supplies one, so the
+     * Mythos phase passes without a card.
+     */
     fun state(
         seed: Long = 1L,
         investigators: List<InvestigatorState> = List(3) { investigator() },
@@ -68,11 +78,37 @@ object TestGames {
         activeSeat = 0,
         investigators = investigators,
         board = board,
+        ancientOne = AncientOneId.YIG,
         stack = emptyList(),
         awaiting = null,
         outcome = null,
     )
 
+    /** A Mythos card made up for a test. */
+    fun mythosCard(
+        id: String,
+        type: MythosType = MythosType.HEADLINE,
+        gate: AreaId = AreaId("woods"),
+        clue: AreaId = AreaId("graveyard"),
+        black: Set<DimensionSymbol> = emptySet(),
+        white: Set<DimensionSymbol> = emptySet(),
+    ) = MythosCard(
+        id = MythosCardId(id),
+        name = id,
+        type = type,
+        environment = if (type == MythosType.ENVIRONMENT) EnvironmentKind.WEATHER else null,
+        gateLocation = gate,
+        clueLocation = clue,
+        blackMoves = black,
+        whiteMoves = white,
+        text = "",
+    )
+
+    /** An engine whose content also has [cards] in the Mythos deck. */
+    fun engineWith(vararg cards: MythosCard) =
+        Engine(content.copy(mythosCards = content.mythosCards + cards.associateBy { it.id }))
+
     /** Applies [cmd], failing the test if it is rejected. */
-    fun GameState.play(cmd: Command): Pair<GameState, List<Event>> = engine.apply(this, cmd).getOrThrow()
+    fun GameState.play(cmd: Command, with: Engine = engine): Pair<GameState, List<Event>> =
+        with.apply(this, cmd).getOrThrow()
 }

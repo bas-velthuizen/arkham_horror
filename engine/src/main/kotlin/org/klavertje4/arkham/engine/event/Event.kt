@@ -1,8 +1,15 @@
 package org.klavertje4.arkham.engine.event
 
+import org.klavertje4.arkham.engine.model.AncientOneId
 import org.klavertje4.arkham.engine.model.AreaId
+import org.klavertje4.arkham.engine.model.AwakenReason
 import org.klavertje4.arkham.engine.model.CheckKind
+import org.klavertje4.arkham.engine.model.GateMarkerId
 import org.klavertje4.arkham.engine.model.InvestigatorId
+import org.klavertje4.arkham.engine.model.MonsterId
+import org.klavertje4.arkham.engine.model.MonsterMarkerId
+import org.klavertje4.arkham.engine.model.MythosCardId
+import org.klavertje4.arkham.engine.model.OtherWorldId
 import org.klavertje4.arkham.engine.model.Outcome
 import org.klavertje4.arkham.engine.model.Phase
 import org.klavertje4.arkham.engine.model.SliderPositions
@@ -91,6 +98,81 @@ data class ExploredMarkerTaken(val seat: Int, val area: AreaId) : Event
 
 /** An investigator was lost in time and space (and delayed). */
 data class LostInTimeAndSpace(val seat: Int) : Event
+
+/** The first player drew a Mythos card. */
+data class MythosCardDrawn(val card: MythosCardId) : Event
+
+/** The Mythos draw pile ran out and the discard pile was shuffled into it. */
+data class MythosDeckReshuffled(val cards: Int) : Event
+
+/** A Mythos card was discarded without its ability (a Rumor at setup, or a second Rumor). */
+data class MythosCardDiscarded(val card: MythosCardId) : Event
+
+/** Why a Mythos card's gate did not open. */
+enum class GateBlocked {
+    /** The location is sealed by an elder sign. */
+    ELDER_SIGN,
+
+    /** Kate Winthrop's Science!: gates cannot appear in her location. */
+    SCIENCE,
+}
+
+/** A Mythos card's gate location could not get a gate; nothing happened there. */
+data class NoGateOpened(val area: AreaId, val reason: GateBlocked) : Event
+
+/** A doom token was added to the doom track, which now holds [doom] of [track]. */
+data class DoomAdvanced(val doom: Int, val track: Int) : Event
+
+/** A gate opened on [area], leading to [otherWorld]. */
+data class GateOpened(val area: AreaId, val gate: GateMarkerId, val otherWorld: OtherWorldId) : Event
+
+/** Clue tokens on a location were discarded because a gate opened there. */
+data class CluesDiscarded(val area: AreaId, val count: Int) : Event
+
+/** An investigator was drawn through a gate opening on them, and is delayed. */
+data class DrawnThroughGate(val seat: Int, val from: AreaId, val to: AreaId) : Event
+
+/** A gate opened where one already was: [monsters] monsters pour out of the open gates. */
+data class MonsterSurge(val area: AreaId, val monsters: Int) : Event
+
+/** A monster was drawn from the cup and placed in [area] (possibly the Outskirts). */
+data class MonsterAppeared(val marker: MonsterMarkerId, val monster: MonsterId, val area: AreaId) : Event
+
+/** The Outskirts overflowed: [markers] all went back to the cup. */
+data class OutskirtsCleared(val markers: List<MonsterMarkerId>) : Event
+
+/** The terror level rose to [level]. */
+data class TerrorRose(val level: Int) : Event
+
+/** A location closed; anyone in it was moved to the street. */
+data class LocationClosed(val area: AreaId) : Event
+
+/** A monster moved from one area to another. */
+data class MonsterMoved(val marker: MonsterMarkerId, val from: AreaId, val to: AreaId) : Event
+
+/** Monsters were returned to the cup by a card effect. */
+data class MonstersReturnedToCup(val markers: List<MonsterMarkerId>) : Event
+
+/** A unique monster rolled a die for its movement (the Chthonian). */
+data class MonsterDieRolled(val marker: MonsterMarkerId, val die: Int) : Event
+
+/** An investigator lost Stamina, down to [stamina]. */
+data class StaminaLost(val seat: Int, val amount: Int, val stamina: Int) : Event
+
+/** A Headline's ability resolved; the card was discarded. */
+data class HeadlineResolved(val card: MythosCardId) : Event
+
+/** An Environment came into play, replacing [replaced] (discarded) if there was one. */
+data class EnvironmentEnteredPlay(val card: MythosCardId, val replaced: MythosCardId?) : Event
+
+/** A Rumor came into play. */
+data class RumorEnteredPlay(val card: MythosCardId) : Event
+
+/**
+ * The Ancient One awoke: the doom track is filled to [doom] and the final
+ * battle begins.
+ */
+data class AncientOneAwakened(val ancientOne: AncientOneId, val reason: AwakenReason, val doom: Int) : Event
 
 /** A victory or defeat condition was met; the game is over. */
 data class GameEnded(val outcome: Outcome) : Event

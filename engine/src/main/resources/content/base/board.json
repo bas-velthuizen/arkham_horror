@@ -4,7 +4,8 @@
   "review": [
     "Verified 2026-10-02 against a photo of the physical board: location names and neighborhoods, stability diamonds (11 unstable), street connections, black/white monster-movement arrows, and Other World encounter colours all match.",
     "Every location's arrow to its street is two-tone (black and white). Three street connections carry no arrows: downtown-merchant district, merchant district-rivertown, miskatonic university-french hill.",
-    "Other World area1<->area2 adjacency and the 'return to Arkham from area 2' rule are handled in code, not as edges."
+    "Other World area1<->area2 adjacency and the 'return to Arkham from area 2' rule are handled in code, not as edges.",
+    "closesAtTerror (General Store 3, Curiositie Shoppe 6, Ye Olde Magick Shoppe 9) is from the rulebook's terror track, not the board."
   ],
 
   "cityLimits": [
@@ -20,7 +21,7 @@
       "locationDeckId": "northside",
       "street": { "id": "northside-street", "name": "Northside" },
       "locations": [
-        { "id": "curiositie-shoppe", "name": "Curiositie Shoppe", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "curiositie-shoppe", "name": "Curiositie Shoppe", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"], "closesAtTerror": 6 },
         { "id": "newspaper", "name": "Newspaper", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
         { "id": "train-station", "name": "Train Station", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] }
       ]
@@ -54,7 +55,7 @@
       "street": { "id": "rivertown-street", "name": "Rivertown" },
       "locations": [
         { "id": "black-cave", "name": "Black Cave", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] },
-        { "id": "general-store", "name": "General Store", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "general-store", "name": "General Store", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"], "closesAtTerror": 3 },
         { "id": "graveyard", "name": "Graveyard", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] }
       ]
     },
@@ -98,7 +99,7 @@
       "locations": [
         { "id": "st-marys-hospital", "name": "St. Mary's Hospital", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
         { "id": "woods", "name": "Woods", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] },
-        { "id": "ye-olde-magick-shoppe", "name": "Ye Olde Magick Shoppe", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] }
+        { "id": "ye-olde-magick-shoppe", "name": "Ye Olde Magick Shoppe", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"], "closesAtTerror": 9 }
       ]
     },
     {

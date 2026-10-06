@@ -8,14 +8,19 @@ import org.klavertje4.arkham.engine.event.FirstPlayerPassed
 import org.klavertje4.arkham.engine.event.GameStarted
 import org.klavertje4.arkham.engine.event.InvestigatorSetUp
 import org.klavertje4.arkham.engine.event.PhaseAdvanced
+import org.klavertje4.arkham.engine.model.AncientOneId
 import org.klavertje4.arkham.engine.model.BoardState
 import org.klavertje4.arkham.engine.model.GameId
 import org.klavertje4.arkham.engine.model.GameState
 import org.klavertje4.arkham.engine.model.InvestigatorId
 import org.klavertje4.arkham.engine.model.InvestigatorState
+import org.klavertje4.arkham.engine.model.MythosState
 import org.klavertje4.arkham.engine.model.Phase
 import org.klavertje4.arkham.engine.model.RngState
 import org.klavertje4.arkham.engine.model.SliderPositions
+import org.klavertje4.arkham.engine.model.shuffled
+import org.klavertje4.arkham.engine.rules.Frame
+import org.klavertje4.arkham.engine.rules.MythosFrame
 import org.klavertje4.arkham.engine.rules.RuleContext
 import org.klavertje4.arkham.engine.rules.SeatOrderFrame
 import org.klavertje4.arkham.engine.rules.push
@@ -42,10 +47,12 @@ class IllegalCommandException(message: String) : RuntimeException(message)
  * Each phase pushes its frame on entry, so an **empty stack means the current
  * phase is over** and [step] enters the next one (§3.6).
  *
- * ### Through milestone-1 step 3
- * Setup, Upkeep and Movement have rules; the encounter and Mythos phases pass
- * straight through, and no victory/defeat rule exists yet. [run] keeps a
- * safety valve so a loop that never blocks fails loudly instead of hanging.
+ * ### Through milestone-1 step 4
+ * Setup, Upkeep, Movement and Mythos have rules; the encounter phases pass
+ * straight through. When the Ancient One awakens the game enters
+ * [Phase.FINAL_BATTLE], where it stops until the final battle exists (step 8).
+ * [run] keeps a safety valve so a loop that never blocks fails loudly instead
+ * of hanging.
  */
 class Engine(val content: Content) {
 
@@ -53,9 +60,13 @@ class Engine(val content: Content) {
      * Sets up a game (`docs/01-rules-and-entities.md` §3, setup): each seat's
      * investigator at their home with their sheet's Sanity, Stamina, money and
      * clues, and a clue token on every unstable location (except those an
-     * investigator's sheet excludes). The game starts in [Phase.SETUP], where
-     * each seat places their sliders freely; seat 0 holds the First Player
-     * marker.
+     * investigator's sheet excludes). The monster cup holds every monster marker
+     * (mask monsters only if the [ancientOne] calls for them); the gate markers
+     * and the Mythos deck are shuffled.
+     *
+     * The game starts in [Phase.SETUP], where each seat places their sliders
+     * freely and then the first player resolves the first Mythos card; seat 0
+     * holds the First Player marker.
      *
      * Starting possessions arrive with the card decks.
      */
@@ -63,6 +74,7 @@ class Engine(val content: Content) {
         id: GameId,
         seed: Long,
         investigators: List<InvestigatorId>,
+        ancientOne: AncientOneId = AncientOneId.YIG,
     ): Pair<GameState, List<Event>> {
         require(investigators.size in 1..8) { "need 1..8 investigators, got ${investigators.size}" }
         require(investigators.toSet().size == investigators.size) { "investigators must be distinct: $investigators" }
@@ -90,10 +102,15 @@ class Engine(val content: Content) {
         val clueLocations = content.board.unstableLocations.map { it.id }.filterNot { it in noClue }
         clueLocations.forEach { events += ClueTokenPlaced(it) }
 
+        val ancient = content.ancientOne(ancientOne)
+        val cup = content.monsterMarkers.filterValues { !it.mask || ancient.maskMonsters }.keys.sortedBy { it.value }
+        val (gateStack, rngAfterGates) = RngState.seeded(seed).shuffled(content.gateMarkers.keys.sortedBy { it.value })
+        val (mythosDeck, rng) = rngAfterGates.shuffled(content.mythosCards.keys.sortedBy { it.value })
+
         val state = GameState(
             id = id,
             seed = seed,
-            rng = RngState.seeded(seed),
+            rng = rng,
             content = content.version,
             phase = Phase.SETUP,
             turn = 1,
@@ -101,18 +118,26 @@ class Engine(val content: Content) {
             activeSeat = 0,
             investigators = states,
             board = BoardState(clues = clueLocations.associateWith { 1 }),
+            ancientOne = ancientOne,
+            monsterCup = cup,
+            gateStack = gateStack,
+            mythos = MythosState(drawPile = mythosDeck),
             stack = emptyList(),
             awaiting = null,
             outcome = null,
         )
-        return state.push(checkNotNull(SeatOrderFrame.forPhase(Phase.SETUP, state))) to events
+        val setup = state.push(MythosFrame(setup = true)).push(checkNotNull(SeatOrderFrame.forPhase(Phase.SETUP, state)))
+        return setup to events
     }
 
-    /** Advances automatically until input is required or the game ends. */
+    /**
+     * Advances automatically until input is required or the game ends — or,
+     * until step 8, the Ancient One awakens ([Phase.FINAL_BATTLE]).
+     */
     fun run(state: GameState, sink: MutableList<Event>): GameState {
         var current = state
         var steps = 0
-        while (current.awaiting == null && current.phase != Phase.GAME_OVER) {
+        while (current.awaiting == null && current.phase !in HALTING_PHASES) {
             check(steps++ < RUN_SAFETY_LIMIT) {
                 "Engine.run exceeded $RUN_SAFETY_LIMIT steps without blocking or ending"
             }
@@ -163,8 +188,12 @@ class Engine(val content: Content) {
             }
             else -> error("cannot advance from ${state.phase} yet")
         }
-        return SeatOrderFrame.forPhase(entered.phase, entered)?.let(entered::push) ?: entered
+        return phaseFrame(entered)?.let(entered::push) ?: entered
     }
+
+    /** The frame that runs the phase [state] has just entered, or null if it has no rules yet. */
+    private fun phaseFrame(state: GameState): Frame? =
+        if (state.phase == Phase.MYTHOS) MythosFrame() else SeatOrderFrame.forPhase(state.phase, state)
 
     /**
      * Validates [cmd] against `state.awaiting`, hands it to the top frame of the
@@ -201,5 +230,8 @@ class Engine(val content: Content) {
          * non-terminating loop. Generous — a real game is well under this.
          */
         const val RUN_SAFETY_LIMIT = 10_000
+
+        /** Phases [run] stops in. `FINAL_BATTLE` leaves this set when step 8 implements it. */
+        val HALTING_PHASES = setOf(Phase.FINAL_BATTLE, Phase.GAME_OVER)
     }
 }

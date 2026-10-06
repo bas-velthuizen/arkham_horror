@@ -89,6 +89,19 @@ enum class ChooseAreaReason {
 
     /** Leaving Lost in Time and Space for any Arkham location or street. */
     RETURN_FROM_LOST_IN_TIME_AND_SPACE,
+
+    /**
+     * A monster surge can't split evenly: the first player picks a gate that
+     * gets one of the extra monsters (asked once per extra monster).
+     */
+    SURGE_EXTRA_MONSTER,
+
+    /**
+     * A moving monster has several equally good destinations (a flying monster
+     * choosing between investigators with the same Sneak, a Hound of Tindalos
+     * between equally near investigators); the first player picks one.
+     */
+    MONSTER_DESTINATION,
 }
 
 /**
@@ -99,4 +112,21 @@ data class ChooseAreaPrompt(
     override val seat: Int,
     val reason: ChooseAreaReason,
     val choices: Set<AreaId>,
+) : PendingPrompt
+
+/** Why a [ChooseInvestigatorPrompt] was raised. */
+enum class ChooseInvestigatorReason {
+    /** A Mythos clue token landed where several investigators stand: who takes it? */
+    TAKE_CLUE,
+}
+
+/**
+ * Pick one investigator (by seat), answered by
+ * [org.klavertje4.arkham.engine.command.ChooseInvestigator]. Raised to the first
+ * player when the rules leave a choice to the players.
+ */
+data class ChooseInvestigatorPrompt(
+    override val seat: Int,
+    val reason: ChooseInvestigatorReason,
+    val choices: Set<Int>,
 ) : PendingPrompt

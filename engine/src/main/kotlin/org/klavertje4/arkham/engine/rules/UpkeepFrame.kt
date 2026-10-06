@@ -12,7 +12,7 @@ import org.klavertje4.arkham.engine.prompt.ChooseAreaReason
  * One investigator's Upkeep (`docs/01-rules-and-entities.md` §3, Phase I).
  *
  * 1. An investigator Lost in Time and Space whose lost turn is over (no longer
- *    delayed) returns to any Arkham location or street of their choice.
+ *    delayed) returns to any open Arkham location or street of their choice.
  * 2. They adjust their skill sliders up to Focus stops ([SliderFrame]).
  *
  * Refreshing exhausted cards and card upkeep actions (retainers, bank loans,
@@ -27,7 +27,7 @@ data class UpkeepFrame(val seat: Int) : Frame {
                 awaiting = ChooseAreaPrompt(
                     seat,
                     ChooseAreaReason.RETURN_FROM_LOST_IN_TIME_AND_SPACE,
-                    returnChoices(ctx),
+                    returnChoices(state, ctx),
                 ),
             )
         } else {
@@ -39,7 +39,7 @@ data class UpkeepFrame(val seat: Int) : Frame {
         if (cmd !is ChooseArea) {
             throw IllegalCommandException("a return area is awaited, not ${cmd::class.simpleName}")
         }
-        if (cmd.area !in returnChoices(ctx)) {
+        if (cmd.area !in returnChoices(state, ctx)) {
             throw IllegalCommandException("cannot return to '${cmd.area.value}'")
         }
         val from = state.investigator(seat).position
@@ -49,6 +49,6 @@ data class UpkeepFrame(val seat: Int) : Frame {
             .updateInvestigator(seat) { it.copy(position = cmd.area) }
     }
 
-    private fun returnChoices(ctx: RuleContext) =
-        ctx.content.board.arkhamAreas.filterNot { it.closed }.mapTo(mutableSetOf()) { it.id }
+    private fun returnChoices(state: GameState, ctx: RuleContext) =
+        ctx.content.board.arkhamAreas.map { it.id }.filterNot { it in state.board.closed }.toSet()
 }

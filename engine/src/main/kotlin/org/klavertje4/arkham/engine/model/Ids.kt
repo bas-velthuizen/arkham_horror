@@ -25,11 +25,29 @@ value class OtherWorldId(val value: String)
 @JvmInline
 value class InvestigatorId(val value: String)
 
+/** A kind of monster in content (e.g. `"cultist"`); several markers share it. */
 @JvmInline
 value class MonsterId(val value: String)
 
+/**
+ * One physical monster marker (e.g. `"cultist-3"`). The cup, the board and the
+ * Outskirts hold markers; each marker is a [MonsterId] kind.
+ */
+@JvmInline
+value class MonsterMarkerId(val value: String)
+
 @JvmInline
 value class GateMarkerId(val value: String)
+
+@JvmInline
+value class AncientOneId(val value: String) {
+    companion object {
+        val YIG = AncientOneId("yig")
+    }
+}
+
+@JvmInline
+value class MythosCardId(val value: String)
 
 /**
  * Identifies a loaded, immutable content set (e.g. `"base@0.1"`). Stored on
@@ -45,5 +63,8 @@ value class AbilityId(val value: String) {
     companion object {
         /** Joe Diamond: one extra die whenever he spends a clue token on a roll. */
         val HUNCHES = AbilityId("hunches")
+
+        /** Kate Winthrop: gates and monsters cannot appear in her location. */
+        val SCIENCE = AbilityId("science")
     }
 }

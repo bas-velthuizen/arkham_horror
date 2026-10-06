@@ -7,12 +7,11 @@ import org.klavertje4.arkham.engine.rules.Frame
  * The complete state of one game, as an immutable value. Reducers produce a new
  * state with [copy].
  *
- * This is the **core** through build-order step 3 (`docs/02-architecture.md`
- * §7): the turn/phase loop, the RNG, the resolution stack, investigators and
- * board occupancy. Later steps grow it — roughly in this order:
- * - step 4: `doomTrack`, `terrorLevel`, `monsterCup`, `outskirts`, `sky`,
- *   `gateStack`, `activeEnvironment`, `activeRumor`;
- * - step 5: `decks` (location / gate / item / spell / …).
+ * Through build-order step 4 (`docs/02-architecture.md` §7) it holds the
+ * turn/phase loop, the RNG, the resolution stack, investigators, the board
+ * (clues, gates, monsters, elder signs, closed locations), the doom and terror
+ * tracks, the monster cup, the gate-marker stack and the Mythos deck. Step 5
+ * adds the other `decks` (location / gate / item / spell / …).
  *
  * See §3.1 of the architecture doc for the target shape.
  *
@@ -26,7 +25,14 @@ import org.klavertje4.arkham.engine.rules.Frame
  * @property firstPlayerSeat  holder of the First Player marker this turn
  * @property activeSeat    which seat is currently acting within the phase
  * @property investigators one per seat (1..8), indexed by seat
- * @property board         what is on the board: clue tokens, open gates
+ * @property board         what is on the board: clue tokens, gates, monsters, …
+ * @property ancientOne    the Ancient One this game is played against
+ * @property doom          doom tokens on its doom track; full awakens it
+ * @property terror        the terror level, 0..10
+ * @property monsterCup    monster markers in the cup; drawn at random, so the
+ *                         order carries no information
+ * @property gateStack     face-down gate markers, top first; order hidden
+ * @property mythos        the Mythos deck and the cards in play
  * @property stack         the resolution stack, top = last; while non-empty the
  *                         top [Frame] drives the engine (see [Frame])
  * @property awaiting      the input the engine is blocked on, or null if it can
@@ -44,6 +50,12 @@ data class GameState(
     val activeSeat: Int,
     val investigators: List<InvestigatorState>,
     val board: BoardState,
+    val ancientOne: AncientOneId,
+    val doom: Int = 0,
+    val terror: Int = 0,
+    val monsterCup: List<MonsterMarkerId> = emptyList(),
+    val gateStack: List<GateMarkerId> = emptyList(),
+    val mythos: MythosState = MythosState(),
     val stack: List<Frame>,
     val awaiting: PendingPrompt?,
     val outcome: Outcome?,
@@ -60,7 +72,21 @@ data class GameState(
         require(activeSeat in 0 until seatCount) {
             "activeSeat $activeSeat out of range for $seatCount seats"
         }
+        require(doom >= 0) { "doom cannot be negative, was $doom" }
+        require(terror in 0..MAX_TERROR) { "terror $terror outside 0..$MAX_TERROR" }
     }
+
+    /**
+     * Monsters allowed in Arkham (streets, locations and the Sky) before new
+     * ones go to the Outskirts: players + 3, or unlimited at terror 10.
+     */
+    val monsterLimit: Int? get() = if (terror >= MAX_TERROR) null else normalMonsterLimit
+
+    /** The monster limit before terror 10 removes it: players + 3. */
+    val normalMonsterLimit: Int get() = seatCount + NORMAL_MONSTER_LIMIT_BONUS
+
+    /** Monsters the Outskirts hold before they are all returned to the cup: 8 − players. */
+    val outskirtsLimit: Int get() = OUTSKIRTS_BASE - seatCount
 
     val isOver: Boolean get() = phase == Phase.GAME_OVER
 
@@ -68,4 +94,13 @@ data class GameState(
 
     fun updateInvestigator(seat: Int, update: (InvestigatorState) -> InvestigatorState): GameState =
         copy(investigators = investigators.toMutableList().also { it[seat] = update(it[seat]) })
+
+    /** Seats of the investigators in [area], in seat order. */
+    fun seatsAt(area: AreaId): List<Int> = investigators.indices.filter { investigators[it].position == area }
+
+    companion object {
+        const val MAX_TERROR = 10
+        private const val NORMAL_MONSTER_LIMIT_BONUS = 3
+        private const val OUTSKIRTS_BASE = 8
+    }
 }

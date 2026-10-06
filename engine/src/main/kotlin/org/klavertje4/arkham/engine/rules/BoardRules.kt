@@ -1,0 +1,184 @@
+package org.klavertje4.arkham.engine.rules
+
+import org.klavertje4.arkham.engine.event.AncientOneAwakened
+import org.klavertje4.arkham.engine.event.CluesDiscarded
+import org.klavertje4.arkham.engine.event.CluesPickedUp
+import org.klavertje4.arkham.engine.event.DoomAdvanced
+import org.klavertje4.arkham.engine.event.DrawnThroughGate
+import org.klavertje4.arkham.engine.event.GateOpened
+import org.klavertje4.arkham.engine.event.InvestigatorMoved
+import org.klavertje4.arkham.engine.event.LocationClosed
+import org.klavertje4.arkham.engine.event.MonsterAppeared
+import org.klavertje4.arkham.engine.event.MonsterMoved
+import org.klavertje4.arkham.engine.event.MonstersReturnedToCup
+import org.klavertje4.arkham.engine.event.OutskirtsCleared
+import org.klavertje4.arkham.engine.event.PhaseAdvanced
+import org.klavertje4.arkham.engine.event.TerrorRose
+import org.klavertje4.arkham.engine.model.AbilityId
+import org.klavertje4.arkham.engine.model.AreaId
+import org.klavertje4.arkham.engine.model.AwakenReason
+import org.klavertje4.arkham.engine.model.GameState
+import org.klavertje4.arkham.engine.model.MonsterMarkerId
+import org.klavertje4.arkham.engine.model.Phase
+import org.klavertje4.arkham.engine.model.choice
+
+/*
+ * Rules that change the board, shared by the frames that trigger them: gates
+ * opening, monsters appearing and leaving, the doom and terror tracks, and the
+ * Ancient One awakening (`docs/01-rules-and-entities.md` §2–3).
+ *
+ * Any of these can awaken the Ancient One, which ends the current phase on the
+ * spot: [awaken] clears the resolution stack. A frame that calls one must check
+ * [awake] before touching the stack again.
+ */
+
+/** The Ancient One has awoken, so whatever was resolving has been abandoned. */
+val GameState.awake: Boolean get() = phase == Phase.FINAL_BATTLE || phase == Phase.GAME_OVER
+
+/**
+ * The Ancient One awakens: the doom track fills, everything on the resolution
+ * stack is abandoned, and the final battle begins (build-order step 8).
+ */
+fun GameState.awaken(reason: AwakenReason, ctx: RuleContext): GameState {
+    val track = ctx.content.ancientOne(ancientOne).doomTrack
+    ctx.emit(AncientOneAwakened(ancientOne, reason, track))
+    ctx.emit(PhaseAdvanced(from = phase, to = Phase.FINAL_BATTLE, turn = turn))
+    return copy(phase = Phase.FINAL_BATTLE, doom = track, stack = emptyList(), awaiting = null)
+}
+
+/** Adds a doom token; a full doom track awakens the Ancient One. */
+fun GameState.addDoom(ctx: RuleContext): GameState {
+    val track = ctx.content.ancientOne(ancientOne).doomTrack
+    val next = copy(doom = doom + 1)
+    ctx.emit(DoomAdvanced(next.doom, track))
+    return if (next.doom >= track) next.awaken(AwakenReason.DOOM_TRACK_FULL, ctx) else next
+}
+
+/**
+ * Raises the terror level by one, closing the shop that closes at the new
+ * level. At terror 10 the level can't rise further and a doom token is added
+ * instead. (Returning a random Ally to the box arrives with the Ally deck.)
+ */
+fun GameState.raiseTerror(ctx: RuleContext): GameState {
+    if (terror >= GameState.MAX_TERROR) return addDoom(ctx)
+    val level = terror + 1
+    ctx.emit(TerrorRose(level))
+    return ctx.content.board.closingAtTerror(level).fold(copy(terror = level)) { s, area -> s.closeLocation(area, ctx) }
+}
+
+/** Closes [location], moving the investigators and monsters in it to its street. */
+fun GameState.closeLocation(location: AreaId, ctx: RuleContext): GameState {
+    if (location in board.closed) return this
+    ctx.emit(LocationClosed(location))
+    val street = ctx.content.board.streetOf(location)
+    var s = copy(board = board.copy(closed = board.closed + location))
+    for (seat in s.seatsAt(location)) {
+        ctx.emit(InvestigatorMoved(seat, location, street))
+        s = s.updateInvestigator(seat) { it.copy(position = street, explored = false) }
+    }
+    for (marker in s.board.monstersIn(location)) {
+        ctx.emit(MonsterMoved(marker, location, street))
+        s = s.moveMonster(marker, street)
+    }
+    return s
+}
+
+/** Whether Kate Winthrop's Science! keeps gates and monsters from appearing in [area]. */
+fun GameState.scienceAt(area: AreaId): Boolean =
+    seatsAt(area).any { investigator(it).ability == AbilityId.SCIENCE }
+
+/** The investigator in [seat] takes every clue token in [area]. */
+fun GameState.pickUpClues(seat: Int, area: AreaId, ctx: RuleContext): GameState {
+    val clues = board.cluesAt(area)
+    if (clues == 0) return this
+    ctx.emit(CluesPickedUp(seat, area, clues))
+    return copy(board = board.withClues(area, 0))
+        .updateInvestigator(seat) { it.copy(clues = it.clues + clues) }
+}
+
+/**
+ * A gate opens on [location], which has neither a gate nor an elder sign: draw a
+ * gate marker (none left awakens the Ancient One), add a doom token, discard the
+ * clue tokens there, and draw the investigators there through to the Other
+ * World's first area, delayed. Too many open gates awaken the Ancient One;
+ * otherwise a monster appears (two with five or more players).
+ */
+fun GameState.openGate(location: AreaId, ctx: RuleContext): GameState {
+    val marker = gateStack.firstOrNull() ?: return awaken(AwakenReason.NO_GATE_MARKERS, ctx)
+    var s = addDoom(ctx)
+    if (s.awake) return s
+
+    val gate = ctx.content.gateMarker(marker)
+    val world = ctx.content.board.otherWorld(gate.otherWorld)
+    ctx.emit(GateOpened(location, marker, gate.otherWorld))
+    s = s.copy(gateStack = s.gateStack.drop(1), board = s.board.copy(gates = s.board.gates + (location to marker)))
+
+    val clues = s.board.cluesAt(location)
+    if (clues > 0) {
+        ctx.emit(CluesDiscarded(location, clues))
+        s = s.copy(board = s.board.withClues(location, 0))
+    }
+    for (seat in s.seatsAt(location)) {
+        ctx.emit(DrawnThroughGate(seat, location, world.area1))
+        s = s.updateInvestigator(seat) { it.copy(position = world.area1, delayed = true, explored = false) }
+    }
+
+    if (s.board.gates.size >= s.gatesToAwaken) return s.awaken(AwakenReason.TOO_MANY_GATES, ctx)
+    repeat(if (seatCount >= MANY_PLAYERS) 2 else 1) {
+        s = s.spawnMonster(location, ctx)
+        if (s.awake) return s
+    }
+    return s
+}
+
+/** Open gates that awaken the Ancient One: 8 for 1–2 players, 7 for 3–4, 6 for 5–6, 5 for 7–8. */
+val GameState.gatesToAwaken: Int get() = 8 - (seatCount - 1) / 2
+
+/**
+ * Draws a monster from the cup and places it in [area], or in the Outskirts if
+ * Arkham is at the monster limit. An overfull Outskirts returns to the cup and
+ * raises the terror level. An empty cup awakens the Ancient One, and so does
+ * twice the normal monster limit in Arkham at terror 10.
+ */
+fun GameState.spawnMonster(area: AreaId, ctx: RuleContext): GameState {
+    if (monsterCup.isEmpty()) return awaken(AwakenReason.MONSTER_CUP_EMPTY, ctx)
+    val (marker, rng) = rng.choice(monsterCup)
+    val limit = monsterLimit
+    val toOutskirts = limit != null && arkhamMonsterCount(ctx) >= limit
+    val placed = if (toOutskirts) ctx.content.board.outskirts else area
+    ctx.emit(MonsterAppeared(marker, ctx.content.monster(marker).id, placed))
+    var s = copy(rng = rng, monsterCup = monsterCup - marker).moveMonster(marker, placed)
+
+    if (toOutskirts) s = s.clearOverfullOutskirts(ctx)
+    if (s.awake) return s
+    if (s.terror >= GameState.MAX_TERROR && s.arkhamMonsterCount(ctx) >= 2 * s.normalMonsterLimit) {
+        return s.awaken(AwakenReason.TOO_MANY_MONSTERS, ctx)
+    }
+    return s
+}
+
+private fun GameState.clearOverfullOutskirts(ctx: RuleContext): GameState {
+    val outskirts = board.monstersIn(ctx.content.board.outskirts)
+    if (outskirts.size <= outskirtsLimit) return this
+    ctx.emit(OutskirtsCleared(outskirts))
+    return copy(monsterCup = monsterCup + outskirts, board = board.copy(monsters = board.monsters - outskirts.toSet()))
+        .raiseTerror(ctx)
+}
+
+/** Monsters in Arkham's streets and locations and in the Sky — what the monster limit counts. */
+fun GameState.arkhamMonsterCount(ctx: RuleContext): Int =
+    board.monsters.values.count { it != ctx.content.board.outskirts }
+
+/** Puts [marker] in [area] (from wherever it was). */
+fun GameState.moveMonster(marker: MonsterMarkerId, area: AreaId): GameState =
+    copy(board = board.copy(monsters = board.monsters + (marker to area)))
+
+/** Returns [markers] from the board to the monster cup. */
+fun GameState.returnToCup(markers: List<MonsterMarkerId>, ctx: RuleContext): GameState {
+    if (markers.isEmpty()) return this
+    ctx.emit(MonstersReturnedToCup(markers))
+    return copy(monsterCup = monsterCup + markers, board = board.copy(monsters = board.monsters - markers.toSet()))
+}
+
+/** From this many players on, two monsters appear at each opening gate. */
+private const val MANY_PLAYERS = 5

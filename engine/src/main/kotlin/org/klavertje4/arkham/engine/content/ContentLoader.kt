@@ -1,15 +1,28 @@
 package org.klavertje4.arkham.engine.content
 
 import kotlinx.serialization.json.Json
+import org.klavertje4.arkham.engine.content.dto.AncientOneJson
+import org.klavertje4.arkham.engine.content.dto.AncientOnesJson
 import org.klavertje4.arkham.engine.content.dto.BoardJson
+import org.klavertje4.arkham.engine.content.dto.GateMarkerJson
+import org.klavertje4.arkham.engine.content.dto.GateMarkersJson
 import org.klavertje4.arkham.engine.content.dto.InvestigatorJson
 import org.klavertje4.arkham.engine.content.dto.InvestigatorsJson
+import org.klavertje4.arkham.engine.content.dto.MonsterJson
+import org.klavertje4.arkham.engine.content.dto.MonstersJson
+import org.klavertje4.arkham.engine.content.dto.MythosCardJson
+import org.klavertje4.arkham.engine.content.dto.MythosJson
 import org.klavertje4.arkham.engine.content.dto.NeighborhoodJson
 import org.klavertje4.arkham.engine.content.dto.OtherWorldJson
 import org.klavertje4.arkham.engine.model.AbilityId
+import org.klavertje4.arkham.engine.model.AncientOneId
 import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.ContentVersion
+import org.klavertje4.arkham.engine.model.GameState
+import org.klavertje4.arkham.engine.model.GateMarkerId
 import org.klavertje4.arkham.engine.model.InvestigatorId
+import org.klavertje4.arkham.engine.model.MonsterId
+import org.klavertje4.arkham.engine.model.MythosCardId
 import org.klavertje4.arkham.engine.model.NeighborhoodId
 import org.klavertje4.arkham.engine.model.OtherWorldId
 import org.klavertje4.arkham.engine.model.SkillSheet
@@ -28,8 +41,10 @@ class ContentValidationException(
  * `content/<set>/` and maps it into the immutable [Content] model, validating
  * referential integrity along the way.
  *
- * Loads the [Board] and the investigator sheets; monsters, cards and Ancient
- * Ones are added here in later build steps.
+ * Loads the [Board], the investigator sheets, the monsters, the gate markers,
+ * the Ancient Ones and the Mythos deck; the other card decks are added here in
+ * later build steps. The board is validated first, because everything else
+ * refers to it.
  */
 object ContentLoader {
 
@@ -39,25 +54,142 @@ object ContentLoader {
     }
 
     fun load(setId: String = "base"): Content {
-        val boardJson = readJson(setId, "board.json") { text ->
-            json.decodeFromString(BoardJson.serializer(), text)
-        }
-        val investigatorsJson = readJson(setId, "investigators.json") { text ->
-            json.decodeFromString(InvestigatorsJson.serializer(), text)
+        val boardJson = readJson(setId, "board.json") { json.decodeFromString(BoardJson.serializer(), it) }
+        val investigatorsJson = readJson(setId, "investigators.json") {
+            json.decodeFromString(InvestigatorsJson.serializer(), it)
         }
         val errors = mutableListOf<String>()
         val board = buildBoard(setId, boardJson, errors)
             ?: throw ContentValidationException(setId, errors)
         val investigators = investigatorsJson.investigators.mapNotNull { buildInvestigator(it, board, errors) }
-        val duplicateIds = investigators.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys
-        for (dup in duplicateIds) errors += "duplicate investigator id '${dup.value}'"
+
+        val monsters = readJson(setId, "monsters.json") { json.decodeFromString(MonstersJson.serializer(), it) }
+            .monsters.mapNotNull { buildMonster(it, errors) }
+        val gateMarkers = readJson(setId, "gate-markers.json") { json.decodeFromString(GateMarkersJson.serializer(), it) }
+            .gateMarkers.mapNotNull { buildGateMarker(it, board, errors) }
+        val ancientOnes = readJson(setId, "ancient-ones.json") { json.decodeFromString(AncientOnesJson.serializer(), it) }
+            .ancientOnes.mapNotNull { buildAncientOne(it, errors) }
+        val mythosCards = readJson(setId, "mythos.json") { json.decodeFromString(MythosJson.serializer(), it) }
+            .cards.mapNotNull { buildMythosCard(it, board, errors) }
+
+        reportDuplicates("investigator", investigators.map { it.id.value }, errors)
+        reportDuplicates("monster", monsters.map { it.id.value }, errors)
+        reportDuplicates("gate marker", gateMarkers.map { it.id.value }, errors)
+        reportDuplicates("Ancient One", ancientOnes.map { it.id.value }, errors)
+        reportDuplicates("Mythos card", mythosCards.map { it.id.value }, errors)
+        if (gateMarkers.isEmpty()) errors += "no gate markers"
+        if (ancientOnes.isEmpty()) errors += "no Ancient Ones"
+        if (mythosCards.isEmpty()) errors += "no Mythos cards"
         if (errors.isNotEmpty()) throw ContentValidationException(setId, errors)
         return Content(
             version = ContentVersion(boardJson.version),
             board = board,
             investigators = investigators.associateBy { it.id },
+            monsters = monsters.associateBy { it.id },
+            gateMarkers = gateMarkers.associateBy { it.id },
+            ancientOnes = ancientOnes.associateBy { it.id },
+            mythosCards = mythosCards.associateBy { it.id },
         )
     }
+
+    private fun reportDuplicates(what: String, ids: List<String>, errors: MutableList<String>) {
+        for (dup in ids.groupingBy { it }.eachCount().filterValues { it > 1 }.keys) errors += "duplicate $what id '$dup'"
+    }
+
+    private fun buildMonster(src: MonsterJson, errors: MutableList<String>): Monster? {
+        val where = "monster '${src.id}'"
+        val errorsBefore = errors.size
+        val dimension = enumOrError<DimensionSymbol>(src.dimension, "$where dimension", errors)
+        val movement = enumOrError<MovementType>(src.movement, "$where movement", errors)
+        val abilities = src.abilities.mapNotNullTo(mutableSetOf()) {
+            enumOrError<MonsterAbility>(it, "$where ability", errors)
+        }
+        if (src.count < 1) errors += "$where needs a positive count"
+        if (src.toughness < 1) errors += "$where needs a positive toughness"
+        if (src.nightmarish < 0 || src.overwhelming < 0) errors += "$where has negative Nightmarish or Overwhelming"
+        if (errors.size > errorsBefore) return null
+        return Monster(
+            id = MonsterId(src.id),
+            name = src.name,
+            count = src.count,
+            dimension = dimension!!,
+            movement = movement!!,
+            awareness = src.awareness,
+            horror = src.horror?.let { Rating(it.rating, it.damage) },
+            combat = Rating(src.combat.rating, src.combat.damage),
+            toughness = src.toughness,
+            abilities = abilities,
+            nightmarish = src.nightmarish,
+            overwhelming = src.overwhelming,
+            mask = src.mask,
+            text = src.text,
+        )
+    }
+
+    private fun buildGateMarker(src: GateMarkerJson, board: Board, errors: MutableList<String>): GateMarker? {
+        val where = "gate marker '${src.id}'"
+        val dimension = enumOrError<DimensionSymbol>(src.dimension, "$where dimension", errors) ?: return null
+        val world = OtherWorldId(src.otherWorld)
+        if (board.otherWorlds.none { it.id == world }) {
+            errors += "$where leads to unknown Other World '${src.otherWorld}'"
+            return null
+        }
+        return GateMarker(GateMarkerId(src.id), world, src.closeModifier, dimension)
+    }
+
+    private fun buildAncientOne(src: AncientOneJson, errors: MutableList<String>): AncientOne? {
+        if (src.doomTrack < 1) {
+            errors += "Ancient One '${src.id}' needs a positive doom track"
+            return null
+        }
+        return AncientOne(
+            id = AncientOneId(src.id),
+            name = src.name,
+            doomTrack = src.doomTrack,
+            combatRating = src.combatRating,
+            maskMonsters = src.maskMonsters,
+            defenses = src.defenses,
+            worshippers = src.worshippers,
+            power = src.power,
+            startOfBattle = src.startOfBattle,
+            attack = src.attack,
+        )
+    }
+
+    private fun buildMythosCard(src: MythosCardJson, board: Board, errors: MutableList<String>): MythosCard? {
+        val where = "Mythos card '${src.id}'"
+        val errorsBefore = errors.size
+        val type = enumOrError<MythosType>(src.type, "$where type", errors)
+        val environment = src.environment?.let { enumOrError<EnvironmentKind>(it, "$where environment", errors) }
+        if ((type == MythosType.ENVIRONMENT) != (src.environment != null)) {
+            errors += "$where must name an environment kind exactly when it is an ENVIRONMENT"
+        }
+        for ((field, id) in listOf("gateLocation" to src.gateLocation, "clueLocation" to src.clueLocation)) {
+            if (board.areaOrNull(AreaId(id))?.isUnstable != true) errors += "$where $field '$id' is not an unstable location"
+        }
+        val black = src.blackMoves.mapNotNullTo(mutableSetOf()) { enumOrError<DimensionSymbol>(it, "$where blackMoves", errors) }
+        val white = src.whiteMoves.mapNotNullTo(mutableSetOf()) { enumOrError<DimensionSymbol>(it, "$where whiteMoves", errors) }
+        val both = black intersect white
+        if (both.isNotEmpty()) errors += "$where lists $both in both movement boxes"
+        if (errors.size > errorsBefore) return null
+        return MythosCard(
+            id = MythosCardId(src.id),
+            name = src.name,
+            type = type!!,
+            environment = environment,
+            gateLocation = AreaId(src.gateLocation),
+            clueLocation = AreaId(src.clueLocation),
+            blackMoves = black,
+            whiteMoves = white,
+            text = src.text,
+        )
+    }
+
+    private inline fun <reified E : Enum<E>> enumOrError(name: String, where: String, errors: MutableList<String>): E? =
+        enumOrNull<E>(name) ?: run {
+            errors += "$where has invalid value '$name'"
+            null
+        }
 
     private fun buildInvestigator(src: InvestigatorJson, board: Board, errors: MutableList<String>): Investigator? {
         val where = "investigator '${src.id}'"
@@ -153,7 +285,10 @@ object ContentLoader {
                     errors += "location '${loc.id}' has invalid stability '${loc.stability}'"
                     Stability.STABLE
                 }
-                areas += Area(locId, loc.name, AreaKind.LOCATION, nbId, otherWorld = null, stability = stability)
+                if (loc.closesAtTerror != null && loc.closesAtTerror !in 1..GameState.MAX_TERROR) {
+                    errors += "location '${loc.id}' closes at invalid terror level ${loc.closesAtTerror}"
+                }
+                areas += Area(locId, loc.name, AreaKind.LOCATION, nbId, otherWorld = null, stability, loc.closesAtTerror)
                 locationIds += locId
                 edges += Edge(locId, streetId, arrowSet(setId, loc.arrowToStreet, "location '${loc.id}'", errors))
                 edges += Edge(streetId, locId)

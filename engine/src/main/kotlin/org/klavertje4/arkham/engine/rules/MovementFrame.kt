@@ -6,7 +6,6 @@ import org.klavertje4.arkham.engine.command.Command
 import org.klavertje4.arkham.engine.command.EndMovement
 import org.klavertje4.arkham.engine.command.MoveTo
 import org.klavertje4.arkham.engine.content.AreaKind
-import org.klavertje4.arkham.engine.event.CluesPickedUp
 import org.klavertje4.arkham.engine.event.DelayEnded
 import org.klavertje4.arkham.engine.event.ExploredMarkerTaken
 import org.klavertje4.arkham.engine.event.InvestigatorMoved
@@ -21,10 +20,12 @@ import org.klavertje4.arkham.engine.prompt.MovePrompt
  * One investigator's Movement (`docs/01-rules-and-entities.md` §3, Phase II).
  *
  * - **Delayed**: stands back up instead of moving.
- * - **Arkham**: gets movement points equal to Speed and moves **one step at a
+ * - **Arkham**: gets movement points equal to Speed (1 less under Icy
+ *   Conditions) and moves **one step at a
  *   time** ([MoveTo], 1 point each) until they [EndMovement] or run out of
  *   points; then picks up any clue tokens where they stopped. Leaving an area
- *   loses the explored marker. Monsters interrupting movement arrive in step 4.
+ *   loses the explored marker; closed locations can't be entered. Monsters
+ *   interrupting movement (evade or fight) arrive with combat in step 6.
  * - **Other World area 1**: moves to area 2.
  * - **Other World area 2**: returns to a location with an open gate to that
  *   world (choosing if there are several) and takes an explored marker; with no
@@ -79,26 +80,17 @@ data class MovementFrame(
 
     private fun arkhamStep(state: GameState, ctx: RuleContext): GameState {
         val investigator = state.investigator(seat)
-        val points = pointsLeft ?: investigator.skills.speed
+        val points = pointsLeft ?: MythosAbilities.movementPoints(state, investigator.skills.speed)
         if (points == 0) return endMovement(state, ctx)
         // Arkham areas only connect to each other, so every neighbor is in Arkham.
-        val board = ctx.content.board
-        val reachable = board.neighbors(investigator.position).filterNot { board.area(it).closed }.toSet()
+        val reachable = ctx.content.board.neighbors(investigator.position).filterNot { it in state.board.closed }.toSet()
         return state
             .replaceTop(copy(pointsLeft = points))
             .copy(awaiting = MovePrompt(seat, investigator.position, points, reachable))
     }
 
-    private fun endMovement(state: GameState, ctx: RuleContext): GameState {
-        val position = state.investigator(seat).position
-        val clues = state.board.cluesAt(position)
-        if (clues == 0) return state.popWith(Done, ctx)
-        ctx.emit(CluesPickedUp(seat, position, clues))
-        return state
-            .copy(board = state.board.withClues(position, 0))
-            .updateInvestigator(seat) { it.copy(clues = it.clues + clues) }
-            .popWith(Done, ctx)
-    }
+    private fun endMovement(state: GameState, ctx: RuleContext): GameState =
+        state.pickUpClues(seat, state.investigator(seat).position, ctx).popWith(Done, ctx)
 
     private fun otherWorldStep(state: GameState, ctx: RuleContext): GameState {
         val position = state.investigator(seat).position
@@ -110,7 +102,7 @@ data class MovementFrame(
             return state.updateInvestigator(seat) { it.copy(position = world.area2) }.popWith(Done, ctx)
         }
 
-        val gates = state.board.openGates.filterValues { it == world.id }.keys
+        val gates = state.board.gates.filterValues { ctx.content.gateMarker(it).otherWorld == world.id }.keys
         return when (gates.size) {
             0 -> {
                 val lost = board.lostInTimeAndSpace
