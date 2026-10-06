@@ -1,0 +1,57 @@
+{
+  "review": [
+    "Transcribed 2026-10-02 from photos of the investigator sheets (docs/kate-winthrop-front.jpg, docs/joe-diamond-front.jpg); reviewed against the sheets 2026-10-05 and correct, including Joe Diamond's last Fight value (5), which is cut off in the photo.",
+    "Slider tracks list the four positions left to right as [upper skill, lower skill] pairs.",
+    "fixedItems and randomPossessions reference card decks that don't exist yet (build-order steps 5 and 11); they are not validated."
+  ],
+
+  "investigators": [
+    {
+      "id": "kate-winthrop",
+      "name": "Kate Winthrop",
+      "occupation": "the Scientist",
+      "sanity": 6,
+      "stamina": 4,
+      "focus": 1,
+      "home": "science-building",
+      "money": 7,
+      "clues": 2,
+      "fixedItems": [],
+      "randomPossessions": { "COMMON": 1, "UNIQUE": 1, "SPELL": 2, "SKILL": 1 },
+      "ability": {
+        "id": "science",
+        "name": "Science!",
+        "text": "Any Phase: Gates and monsters cannot appear in Kate's location due to her flux stabilizer. Monsters and gates do not disappear if she enters their location, however, and monsters can move into her location as usual."
+      },
+      "noSetupClueAt": "science-building",
+      "sliders": {
+        "speedSneak": [[1, 5], [2, 4], [3, 3], [4, 2]],
+        "fightWill": [[1, 3], [2, 2], [3, 1], [4, 0]],
+        "loreLuck": [[2, 4], [3, 3], [4, 2], [5, 1]]
+      }
+    },
+    {
+      "id": "joe-diamond",
+      "name": "Joe Diamond",
+      "occupation": "the Private Eye",
+      "sanity": 4,
+      "stamina": 6,
+      "focus": 3,
+      "home": "police-station",
+      "money": 8,
+      "clues": 3,
+      "fixedItems": ["45-automatic"],
+      "randomPossessions": { "COMMON": 2, "SKILL": 1 },
+      "ability": {
+        "id": "hunches",
+        "name": "Hunches",
+        "text": "Any Phase: Joe rolls one extra bonus die when he spends a Clue token to add to a roll."
+      },
+      "sliders": {
+        "speedSneak": [[3, 4], [4, 3], [5, 2], [6, 1]],
+        "fightWill": [[2, 3], [3, 2], [4, 1], [5, 0]],
+        "loreLuck": [[0, 3], [1, 2], [2, 1], [3, 0]]
+      }
+    }
+  ]
+}

@@ -9,7 +9,6 @@ import org.klavertje4.arkham.engine.event.GateOpened
 import org.klavertje4.arkham.engine.event.InvestigatorMoved
 import org.klavertje4.arkham.engine.event.LocationClosed
 import org.klavertje4.arkham.engine.event.MonsterAppeared
-import org.klavertje4.arkham.engine.event.MonsterMoved
 import org.klavertje4.arkham.engine.event.MonstersReturnedToCup
 import org.klavertje4.arkham.engine.event.OutskirtsCleared
 import org.klavertje4.arkham.engine.event.PhaseAdvanced
@@ -28,22 +27,26 @@ import org.klavertje4.arkham.engine.model.choice
  * Ancient One awakening (`docs/01-rules-and-entities.md` §2–3).
  *
  * Any of these can awaken the Ancient One, which ends the current phase on the
- * spot: [awaken] clears the resolution stack. A frame that calls one must check
- * [awake] before touching the stack again.
+ * spot: [awaken] throws [AncientOneAwoke], which `Engine` catches, so no rule
+ * carries on after it.
  */
 
-/** The Ancient One has awoken, so whatever was resolving has been abandoned. */
-val GameState.awake: Boolean get() = phase == Phase.FINAL_BATTLE || phase == Phase.GAME_OVER
+/**
+ * Thrown by [awaken] to abandon whatever was resolving. `Engine` catches it
+ * around every frame call and continues from [state].
+ */
+class AncientOneAwoke(val state: GameState) : RuntimeException(null, null, false, false)
 
 /**
  * The Ancient One awakens: the doom track fills, everything on the resolution
- * stack is abandoned, and the final battle begins (build-order step 8).
+ * stack is abandoned, and the final battle begins (build-order step 8). Never
+ * returns; see [AncientOneAwoke].
  */
-fun GameState.awaken(reason: AwakenReason, ctx: RuleContext): GameState {
+fun GameState.awaken(reason: AwakenReason, ctx: RuleContext): Nothing {
     val track = ctx.content.ancientOne(ancientOne).doomTrack
     ctx.emit(AncientOneAwakened(ancientOne, reason, track))
     ctx.emit(PhaseAdvanced(from = phase, to = Phase.FINAL_BATTLE, turn = turn))
-    return copy(phase = Phase.FINAL_BATTLE, doom = track, stack = emptyList(), awaiting = null)
+    throw AncientOneAwoke(copy(phase = Phase.FINAL_BATTLE, doom = track, stack = emptyList(), awaiting = null))
 }
 
 /** Adds a doom token; a full doom track awakens the Ancient One. */
@@ -76,10 +79,7 @@ fun GameState.closeLocation(location: AreaId, ctx: RuleContext): GameState {
         ctx.emit(InvestigatorMoved(seat, location, street))
         s = s.updateInvestigator(seat) { it.copy(position = street, explored = false) }
     }
-    for (marker in s.board.monstersIn(location)) {
-        ctx.emit(MonsterMoved(marker, location, street))
-        s = s.moveMonster(marker, street)
-    }
+    for (marker in s.board.monstersIn(location)) s = s.moveMonsterTo(marker, street, ctx)
     return s
 }
 
@@ -97,17 +97,16 @@ fun GameState.pickUpClues(seat: Int, area: AreaId, ctx: RuleContext): GameState 
 }
 
 /**
- * A gate opens on [location], which has neither a gate nor an elder sign: draw a
- * gate marker (none left awakens the Ancient One), add a doom token, discard the
- * clue tokens there, and draw the investigators there through to the Other
- * World's first area, delayed. Too many open gates awaken the Ancient One;
- * otherwise a monster appears (two with five or more players).
+ * A gate opens on [location], which has neither a gate nor an elder sign
+ * (`docs/01-rules-and-entities.md` §3, Phase V step 1): add a doom token, then
+ * draw a gate marker (none left awakens the Ancient One), discard the clue
+ * tokens there, and draw the investigators there through to the Other World's
+ * first area, delayed. Too many open gates awaken the Ancient One; otherwise a
+ * monster appears (two with five or more players).
  */
 fun GameState.openGate(location: AreaId, ctx: RuleContext): GameState {
-    val marker = gateStack.firstOrNull() ?: return awaken(AwakenReason.NO_GATE_MARKERS, ctx)
     var s = addDoom(ctx)
-    if (s.awake) return s
-
+    val marker = s.gateStack.firstOrNull() ?: s.awaken(AwakenReason.NO_GATE_MARKERS, ctx)
     val gate = ctx.content.gateMarker(marker)
     val world = ctx.content.board.otherWorld(gate.otherWorld)
     ctx.emit(GateOpened(location, marker, gate.otherWorld))
@@ -124,10 +123,7 @@ fun GameState.openGate(location: AreaId, ctx: RuleContext): GameState {
     }
 
     if (s.board.gates.size >= s.gatesToAwaken) return s.awaken(AwakenReason.TOO_MANY_GATES, ctx)
-    repeat(if (seatCount >= MANY_PLAYERS) 2 else 1) {
-        s = s.spawnMonster(location, ctx)
-        if (s.awake) return s
-    }
+    repeat(if (seatCount >= MANY_PLAYERS) 2 else 1) { s = s.spawnMonster(location, ctx) }
     return s
 }
 
@@ -150,7 +146,6 @@ fun GameState.spawnMonster(area: AreaId, ctx: RuleContext): GameState {
     var s = copy(rng = rng, monsterCup = monsterCup - marker).moveMonster(marker, placed)
 
     if (toOutskirts) s = s.clearOverfullOutskirts(ctx)
-    if (s.awake) return s
     if (s.terror >= GameState.MAX_TERROR && s.arkhamMonsterCount(ctx) >= 2 * s.normalMonsterLimit) {
         return s.awaken(AwakenReason.TOO_MANY_MONSTERS, ctx)
     }
@@ -161,8 +156,7 @@ private fun GameState.clearOverfullOutskirts(ctx: RuleContext): GameState {
     val outskirts = board.monstersIn(ctx.content.board.outskirts)
     if (outskirts.size <= outskirtsLimit) return this
     ctx.emit(OutskirtsCleared(outskirts))
-    return copy(monsterCup = monsterCup + outskirts, board = board.copy(monsters = board.monsters - outskirts.toSet()))
-        .raiseTerror(ctx)
+    return inCup(outskirts).raiseTerror(ctx)
 }
 
 /** Monsters in Arkham's streets and locations and in the Sky — what the monster limit counts. */
@@ -177,8 +171,11 @@ fun GameState.moveMonster(marker: MonsterMarkerId, area: AreaId): GameState =
 fun GameState.returnToCup(markers: List<MonsterMarkerId>, ctx: RuleContext): GameState {
     if (markers.isEmpty()) return this
     ctx.emit(MonstersReturnedToCup(markers))
-    return copy(monsterCup = monsterCup + markers, board = board.copy(monsters = board.monsters - markers.toSet()))
+    return inCup(markers)
 }
+
+private fun GameState.inCup(markers: List<MonsterMarkerId>): GameState =
+    copy(monsterCup = monsterCup + markers, board = board.copy(monsters = board.monsters - markers.toSet()))
 
 /** From this many players on, two monsters appear at each opening gate. */
 private const val MANY_PLAYERS = 5

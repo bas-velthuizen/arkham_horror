@@ -2,6 +2,7 @@ package org.klavertje4.arkham.engine.rules
 
 import org.klavertje4.arkham.engine.IllegalCommandException
 import org.klavertje4.arkham.engine.command.ChooseInvestigator
+import org.klavertje4.arkham.engine.command.ChooseNoInvestigator
 import org.klavertje4.arkham.engine.command.Command
 import org.klavertje4.arkham.engine.content.MythosCard
 import org.klavertje4.arkham.engine.content.MythosType
@@ -31,15 +32,18 @@ import kotlin.math.max
  *    Science!) stops it; an open gate there causes a **monster surge**
  *    ([SurgeFrame]); otherwise a gate opens ([openGate]).
  * 2. **Clue** token on the card's clue location, unless a gate is open there.
- *    An investigator there takes it at once; if several are, the first player
- *    picks who.
+ *    An investigator there may take it at once: a lone investigator decides
+ *    for themselves; if several are there, the first player picks who, or
+ *    leaves it.
  * 3. **Move monsters** listed in the card's movement boxes ([MonsterMovementFrame]).
  * 4. **Ability**: a Headline resolves ([MythosAbilities]) and is discarded; an
  *    Environment replaces the one in play; a Rumor comes into play unless one
  *    already is, in which case the new one is discarded.
  *
  * During setup ([setup]) the first Mythos card is resolved the same way, except
- * that Rumors are discarded and replaced until another card comes up.
+ * that Rumors are discarded and replaced until another card comes up. Setup
+ * doesn't reshuffle those discards, so a draw pile that runs out of other cards
+ * resolves no card at all.
  *
  * An empty Mythos deck *and* discard pile — only possible in test fixtures —
  * makes the phase pass without a card.
@@ -64,13 +68,20 @@ data class MythosFrame(
 
     override fun apply(state: GameState, cmd: Command, ctx: RuleContext): GameState {
         val prompt = state.awaiting
-        if (cmd !is ChooseInvestigator || prompt !is ChooseInvestigatorPrompt) {
-            throw IllegalCommandException("${cmd::class.simpleName} does not answer $prompt")
+        if (prompt !is ChooseInvestigatorPrompt) throw IllegalCommandException("${cmd::class.simpleName} does not answer $prompt")
+        return when (cmd) {
+            is ChooseInvestigator -> {
+                if (cmd.target !in prompt.choices) {
+                    throw IllegalCommandException("seat ${cmd.target} cannot take the clue token")
+                }
+                state.copy(awaiting = null).pickUpClues(cmd.target, card(ctx).clueLocation, ctx)
+            }
+            is ChooseNoInvestigator -> {
+                if (!prompt.mayDecline) throw IllegalCommandException("someone must take the clue token")
+                state.copy(awaiting = null)
+            }
+            else -> throw IllegalCommandException("${cmd::class.simpleName} does not answer $prompt")
         }
-        if (cmd.target !in prompt.choices) {
-            throw IllegalCommandException("seat ${cmd.target} cannot take the clue token")
-        }
-        return state.copy(awaiting = null).pickUpClues(cmd.target, card(ctx).clueLocation, ctx)
     }
 
     /** Children ([SurgeFrame], [MonsterMovementFrame]) report [Done]; the stage was advanced before pushing them. */
@@ -81,7 +92,7 @@ data class MythosFrame(
     private fun draw(state: GameState, ctx: RuleContext): GameState {
         var s = state
         if (s.mythos.drawPile.isEmpty()) {
-            if (s.mythos.discard.isEmpty()) return s.popWith(Done, ctx)
+            if (setup || s.mythos.discard.isEmpty()) return s.popWith(Done, ctx)
             val (pile, rng) = s.rng.shuffled(s.mythos.discard)
             ctx.emit(MythosDeckReshuffled(pile.size))
             s = s.copy(rng = rng, mythos = s.mythos.copy(drawPile = pile, discard = emptyList()))
@@ -127,17 +138,11 @@ data class MythosFrame(
         ctx.emit(ClueTokenPlaced(location))
         val placed = next.copy(board = next.board.withClues(location, next.board.cluesAt(location) + 1))
         val present = placed.seatsAt(location)
-        return when (present.size) {
-            0 -> placed
-            1 -> placed.pickUpClues(present.single(), location, ctx)
-            else -> placed.copy(
-                awaiting = ChooseInvestigatorPrompt(
-                    placed.firstPlayerSeat,
-                    ChooseInvestigatorReason.TAKE_CLUE,
-                    present.toSet(),
-                ),
-            )
-        }
+        if (present.isEmpty()) return placed
+        val decides = present.singleOrNull() ?: placed.firstPlayerSeat
+        return placed.copy(
+            awaiting = ChooseInvestigatorPrompt(decides, ChooseInvestigatorReason.TAKE_CLUE, present.toSet(), mayDecline = true),
+        )
     }
 
     private fun ability(state: GameState, ctx: RuleContext): GameState {
@@ -146,7 +151,6 @@ data class MythosFrame(
         return when (card.type) {
             MythosType.HEADLINE -> {
                 val resolved = MythosAbilities.headlines[card.id]?.invoke(state, ctx) ?: state
-                if (resolved.awake) return resolved
                 ctx.emit(HeadlineResolved(card.id))
                 resolved.discardMythos(card.id).popWith(Done, ctx)
             }

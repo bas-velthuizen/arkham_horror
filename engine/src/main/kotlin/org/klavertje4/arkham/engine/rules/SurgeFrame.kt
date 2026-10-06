@@ -34,16 +34,11 @@ data class SurgeFrame(
 
     override fun step(state: GameState, ctx: RuleContext): GameState {
         if (extra > 0) {
-            val choices = withoutExtra
-            if (choices.size == extra) return state.replaceTop(assign(choices))
-            return state.copy(awaiting = ChooseAreaPrompt(state.firstPlayerSeat, ChooseAreaReason.SURGE_EXTRA_MONSTER, choices))
+            return state.copy(awaiting = ChooseAreaPrompt(state.firstPlayerSeat, ChooseAreaReason.SURGE_EXTRA_MONSTER, withoutExtra))
         }
         var s = state
         for ((gate, count) in perGate.entries.sortedBy { it.key.value }) {
-            repeat(count) {
-                s = s.spawnMonster(gate, ctx)
-                if (s.awake) return s
-            }
+            repeat(count) { s = s.spawnMonster(gate, ctx) }
         }
         return s.popWith(Done, ctx)
     }
@@ -54,11 +49,11 @@ data class SurgeFrame(
             throw IllegalCommandException("${cmd::class.simpleName} does not answer $prompt")
         }
         if (cmd.area !in prompt.choices) throw IllegalCommandException("'${cmd.area.value}' can't take an extra monster")
-        return state.copy(awaiting = null).replaceTop(assign(setOf(cmd.area)))
+        return state.copy(awaiting = null).replaceTop(assign(cmd.area))
     }
 
-    private fun assign(gates: Set<AreaId>) = SurgeFrame(
-        perGate = perGate.mapValues { (gate, count) -> if (gate in gates) count + 1 else count },
-        extra = extra - gates.size,
+    private fun assign(gate: AreaId) = SurgeFrame(
+        perGate = perGate + (gate to perGate.getValue(gate) + 1),
+        extra = extra - 1,
     )
 }

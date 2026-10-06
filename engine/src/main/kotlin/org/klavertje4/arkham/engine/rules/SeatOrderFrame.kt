@@ -32,18 +32,23 @@ data class SeatOrderFrame(
         Phase.MOVEMENT -> MovementFrame(seat)
         else -> error("no per-seat rules for $phase")
     }
+}
 
-    companion object {
-        /** Phases that have per-investigator rules so far. */
-        private val PER_SEAT_PHASES = setOf(Phase.SETUP, Phase.UPKEEP, Phase.MOVEMENT)
-
-        /**
-         * The frame that runs [phase] for every seat of [state], or null if the
-         * phase has no per-investigator rules yet.
-         */
-        fun forPhase(phase: Phase, state: GameState): SeatOrderFrame? =
-            if (phase in PER_SEAT_PHASES) SeatOrderFrame(phase, state.seatsInTurnOrder()) else null
+/**
+ * Pushes the frames that run the phase this state has just entered — the one
+ * place that maps phases to their rules. Setup places the sliders seat by seat
+ * and then resolves the first Mythos card. Phases without rules yet push
+ * nothing and pass straight through.
+ */
+fun GameState.withPhaseFrames(): GameState {
+    fun eachSeat() = SeatOrderFrame(phase, seatsInTurnOrder())
+    val frames = when (phase) {
+        Phase.SETUP -> listOf(MythosFrame(setup = true), eachSeat()) // bottom first
+        Phase.UPKEEP, Phase.MOVEMENT -> listOf(eachSeat())
+        Phase.MYTHOS -> listOf(MythosFrame())
+        else -> emptyList()
     }
+    return frames.fold(this) { s, frame -> s.push(frame) }
 }
 
 /** Every seat, clockwise from the First Player. */

@@ -116,17 +116,23 @@ data class ChooseAreaPrompt(
 
 /** Why a [ChooseInvestigatorPrompt] was raised. */
 enum class ChooseInvestigatorReason {
-    /** A Mythos clue token landed where several investigators stand: who takes it? */
+    /**
+     * A Mythos clue token landed where investigators stand: who takes it, if
+     * anyone? Asked of the lone investigator there, or of the first player when
+     * there are several.
+     */
     TAKE_CLUE,
 }
 
 /**
  * Pick one investigator (by seat), answered by
- * [org.klavertje4.arkham.engine.command.ChooseInvestigator]. Raised to the first
- * player when the rules leave a choice to the players.
+ * [org.klavertje4.arkham.engine.command.ChooseInvestigator] — or, if
+ * [mayDecline], nobody, answered by
+ * [org.klavertje4.arkham.engine.command.ChooseNoInvestigator].
  */
 data class ChooseInvestigatorPrompt(
     override val seat: Int,
     val reason: ChooseInvestigatorReason,
     val choices: Set<Int>,
+    val mayDecline: Boolean,
 ) : PendingPrompt

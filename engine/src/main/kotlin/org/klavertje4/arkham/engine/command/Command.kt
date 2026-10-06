@@ -50,3 +50,6 @@ data class ChooseArea(override val seat: Int, val area: AreaId) : Command
 
 /** Pick one investigator (by [target] seat) offered by a [org.klavertje4.arkham.engine.prompt.ChooseInvestigatorPrompt]. */
 data class ChooseInvestigator(override val seat: Int, val target: Int) : Command
+
+/** Pick nobody, where a [org.klavertje4.arkham.engine.prompt.ChooseInvestigatorPrompt] allows it (`mayDecline`). */
+data class ChooseNoInvestigator(override val seat: Int) : Command

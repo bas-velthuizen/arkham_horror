@@ -17,6 +17,7 @@ import org.klavertje4.arkham.engine.TestGames.mythosCard
 import org.klavertje4.arkham.engine.TestGames.play
 import org.klavertje4.arkham.engine.command.ChooseArea
 import org.klavertje4.arkham.engine.command.ChooseInvestigator
+import org.klavertje4.arkham.engine.command.ChooseNoInvestigator
 import org.klavertje4.arkham.engine.command.SetSliders
 import org.klavertje4.arkham.engine.content.MythosCard
 import org.klavertje4.arkham.engine.content.MythosType
@@ -287,9 +288,16 @@ class MythosTest {
     }
 
     @Test
-    fun `a gate with no gate markers left awakens the Ancient One`() {
+    fun `a gate with no gate markers left awakens the Ancient One, after the doom token`() {
         val (state, events) = mythos(start().copy(gateStack = emptyList()))
         state.awokeBecause(AwakenReason.NO_GATE_MARKERS, events)
+        events.filterIsInstance<DoomAdvanced>() shouldContainExactly listOf(DoomAdvanced(1, 10))
+    }
+
+    @Test
+    fun `the doom token comes before the gate marker, so a full track is the reason to awaken`() {
+        val (state, events) = mythos(start().copy(doom = 9, gateStack = emptyList()))
+        state.awokeBecause(AwakenReason.DOOM_TRACK_FULL, events)
     }
 
     @Test
@@ -310,20 +318,34 @@ class MythosTest {
     // --- clue token ------------------------------------------------------------------------------
 
     @Test
-    fun `the clue token is placed, and an investigator there takes it`() {
-        val start = start(investigators = listOf(investigator(position = graveyard, clues = 1)))
-        val (state, events) = mythos(start)
-        events.filterIsInstance<ClueTokenPlaced>() shouldContainExactly listOf(ClueTokenPlaced(graveyard))
-        events.filterIsInstance<CluesPickedUp>() shouldContainExactly listOf(CluesPickedUp(0, graveyard, 1))
-        state.investigator(0).clues shouldBe 2
+    fun `the clue token is placed, and an investigator there may take it`() {
+        val start = start(investigators = listOf(investigator(position = trainStation), investigator(position = graveyard, clues = 1)))
+        val run = mythos(start)
+        run.events.filterIsInstance<ClueTokenPlaced>() shouldContainExactly listOf(ClueTokenPlaced(graveyard))
+        run.state.awaiting shouldBe ChooseInvestigatorPrompt(1, ChooseInvestigatorReason.TAKE_CLUE, setOf(1), mayDecline = true)
+
+        val (state, events) = run.state.play(ChooseInvestigator(1, 1), run.engine)
+        events.filterIsInstance<CluesPickedUp>() shouldContainExactly listOf(CluesPickedUp(1, graveyard, 1))
+        state.investigator(1).clues shouldBe 2
         state.board.cluesAt(graveyard) shouldBe 0
+        state.mythosIsOver()
+    }
+
+    @Test
+    fun `an investigator may leave the clue token where it is`() {
+        val run = mythos(start(investigators = listOf(investigator(position = graveyard))))
+        val (state, events) = run.state.play(ChooseNoInvestigator(0), run.engine)
+        events.filterIsInstance<CluesPickedUp>().shouldBeEmpty()
+        state.investigator(0).clues shouldBe 0
+        state.board.cluesAt(graveyard) shouldBe 1
+        state.mythosIsOver()
     }
 
     @Test
     fun `with several investigators there, the first player picks who takes the clue`() {
         val start = start(investigators = listOf(investigator(position = trainStation), investigator(position = graveyard), investigator(position = graveyard)))
         val run = mythos(start)
-        run.state.awaiting shouldBe ChooseInvestigatorPrompt(0, ChooseInvestigatorReason.TAKE_CLUE, setOf(1, 2))
+        run.state.awaiting shouldBe ChooseInvestigatorPrompt(0, ChooseInvestigatorReason.TAKE_CLUE, setOf(1, 2), mayDecline = true)
 
         run.engine.apply(run.state, ChooseInvestigator(0, 0)).exceptionOrNull().shouldBeInstanceOf<IllegalCommandException>()
         run.engine.apply(run.state, ChooseInvestigator(1, 1)).exceptionOrNull().shouldBeInstanceOf<IllegalCommandException>()
@@ -451,6 +473,25 @@ class MythosTest {
             state.phase shouldBe Phase.UPKEEP
             state.turn shouldBe 1
         }
+    }
+
+    @Test
+    fun `setup with nothing but Rumors left resolves no first card`() {
+        val rumors = (1..2).map { mythosCard("setup-rumor-$it", MythosType.RUMOR) }
+        val setupEngine = Engine(content.copy(mythosCards = rumors.associateBy { it.id }))
+
+        var (state, events) = setupEngine.newGame(GameId("test"), 7L, listOf(KATE, JOE))
+        val all = events.toMutableList()
+        state = setupEngine.run(state, all)
+        for (seat in 0..1) {
+            val (next, more) = state.play(SetSliders(seat, state.investigator(seat).sliders), setupEngine)
+            state = next
+            all += more
+        }
+        all.filterIsInstance<MythosCardDiscarded>().map { it.card }.toSet() shouldBe rumors.map { it.id }.toSet()
+        state.mythos.rumor shouldBe null
+        state.board.gates.keys.shouldBeEmpty()
+        state.phase shouldBe Phase.UPKEEP
     }
 
     @Test

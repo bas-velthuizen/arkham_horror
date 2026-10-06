@@ -77,6 +77,7 @@ object ContentLoader {
         reportDuplicates("gate marker", gateMarkers.map { it.id.value }, errors)
         reportDuplicates("Ancient One", ancientOnes.map { it.id.value }, errors)
         reportDuplicates("Mythos card", mythosCards.map { it.id.value }, errors)
+        if (monsters.isEmpty()) errors += "no monsters"
         if (gateMarkers.isEmpty()) errors += "no gate markers"
         if (ancientOnes.isEmpty()) errors += "no Ancient Ones"
         if (mythosCards.isEmpty()) errors += "no Mythos cards"
@@ -161,7 +162,7 @@ object ContentLoader {
         val errorsBefore = errors.size
         val type = enumOrError<MythosType>(src.type, "$where type", errors)
         val environment = src.environment?.let { enumOrError<EnvironmentKind>(it, "$where environment", errors) }
-        if ((type == MythosType.ENVIRONMENT) != (src.environment != null)) {
+        if (type != null && (type == MythosType.ENVIRONMENT) != (src.environment != null)) {
             errors += "$where must name an environment kind exactly when it is an ENVIRONMENT"
         }
         for ((field, id) in listOf("gateLocation" to src.gateLocation, "clueLocation" to src.clueLocation)) {

@@ -261,14 +261,17 @@ can't both be set). Possessions arrive with the card decks.
 - **Setup** shuffles the gate markers and the Mythos deck and fills the cup
   (mask monsters only for an Ancient One that uses them). After the sliders,
   the first Mythos card resolves like any other, except Rumors are discarded
-  and redrawn.
+  and redrawn (without reshuffling them back in: if only Rumors are left, no
+  first card resolves).
 - **The phase** is a `MythosFrame`: draw → gate → clue → move monsters →
-  ability. A gate opening draws a marker, adds doom, discards the clues there
+  ability. A gate opening adds doom, draws a marker, discards the clues there
   and draws investigators through (delayed); then a monster appears (two from
   5 players). An open gate there means a **surge** (`SurgeFrame`); the first
   player places monsters that don't split evenly. An elder sign, or Kate
-  Winthrop standing there (Science!), stops the gate. Several investigators on
-  the clue location → the first player picks who takes it.
+  Winthrop standing there (Science!), stops the gate. The clue token is
+  optional (`ChooseInvestigatorPrompt` with `mayDecline`): a lone
+  investigator on the clue location decides for themselves; with several, the
+  first player picks who takes it, or leaves it.
 - **Monster limit / Outskirts / terror** follow `01-rules-and-entities.md` §4.
   Shop closures are content (`closesAtTerror` on the location in `board.json`).
   Returning an Ally at each terror step waits for the Ally deck.
@@ -285,7 +288,9 @@ can't both be set). Possessions arrive with the card decks.
   track full, too many gates, no gate markers, empty cup, and terror 10 with
   twice the normal monster limit. Awakening fills the doom track, clears the
   resolution stack and enters `Phase.FINAL_BATTLE`, where `Engine.run` stops
-  until step 8 implements the battle.
+  until step 8 implements the battle. `awaken` never returns: it throws
+  `AncientOneAwoke` carrying the awakened state, which `Engine` catches around
+  every frame call, so no rule can carry on after the Ancient One wakes.
 - **Deferred to step 6:** monsters interrupting investigator movement, and
   the fate of an investigator a Chthonian drops to 0 Stamina.
 - **Content** (`monsters.json`, `gate-markers.json`, `ancient-ones.json`,

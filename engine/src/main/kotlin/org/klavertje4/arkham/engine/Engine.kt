@@ -19,12 +19,10 @@ import org.klavertje4.arkham.engine.model.Phase
 import org.klavertje4.arkham.engine.model.RngState
 import org.klavertje4.arkham.engine.model.SliderPositions
 import org.klavertje4.arkham.engine.model.shuffled
-import org.klavertje4.arkham.engine.rules.Frame
-import org.klavertje4.arkham.engine.rules.MythosFrame
+import org.klavertje4.arkham.engine.rules.AncientOneAwoke
 import org.klavertje4.arkham.engine.rules.RuleContext
-import org.klavertje4.arkham.engine.rules.SeatOrderFrame
-import org.klavertje4.arkham.engine.rules.push
 import org.klavertje4.arkham.engine.rules.topFrame
+import org.klavertje4.arkham.engine.rules.withPhaseFrames
 
 /** A [Command] that does not match what the engine is currently awaiting. */
 class IllegalCommandException(message: String) : RuntimeException(message)
@@ -126,8 +124,7 @@ class Engine(val content: Content) {
             awaiting = null,
             outcome = null,
         )
-        val setup = state.push(MythosFrame(setup = true)).push(checkNotNull(SeatOrderFrame.forPhase(Phase.SETUP, state)))
-        return setup to events
+        return state.withPhaseFrames() to events
     }
 
     /**
@@ -155,7 +152,7 @@ class Engine(val content: Content) {
     fun step(state: GameState, sink: MutableList<Event>): GameState {
         requireContent(state)
         require(state.awaiting == null) { "cannot step while awaiting ${state.awaiting}" }
-        state.topFrame?.let { return it.step(state, RuleContext(content, sink)) }
+        state.topFrame?.let { frame -> return untilAwakening { frame.step(state, RuleContext(content, sink)) } }
         return enterNextPhase(state, sink)
     }
 
@@ -188,12 +185,19 @@ class Engine(val content: Content) {
             }
             else -> error("cannot advance from ${state.phase} yet")
         }
-        return phaseFrame(entered)?.let(entered::push) ?: entered
+        return entered.withPhaseFrames()
     }
 
-    /** The frame that runs the phase [state] has just entered, or null if it has no rules yet. */
-    private fun phaseFrame(state: GameState): Frame? =
-        if (state.phase == Phase.MYTHOS) MythosFrame() else SeatOrderFrame.forPhase(state.phase, state)
+    /**
+     * Runs a frame call. If the Ancient One awakens during it, the rest of the
+     * call is abandoned and the game continues from the awakened state.
+     */
+    private inline fun untilAwakening(call: () -> GameState): GameState =
+        try {
+            call()
+        } catch (awoke: AncientOneAwoke) {
+            awoke.state
+        }
 
     /**
      * Validates [cmd] against `state.awaiting`, hands it to the top frame of the
@@ -217,7 +221,7 @@ class Engine(val content: Content) {
         val frame = checkNotNull(state.topFrame) { "awaiting $awaiting with an empty resolution stack" }
         val sink = mutableListOf<Event>()
         val applied = try {
-            frame.apply(state, cmd, RuleContext(content, sink))
+            untilAwakening { frame.apply(state, cmd, RuleContext(content, sink)) }
         } catch (e: IllegalCommandException) {
             return Result.failure(e)
         }
