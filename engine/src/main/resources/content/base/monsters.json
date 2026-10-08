@@ -3,7 +3,8 @@
     "UNVERIFIED: transcribed 2026-10-06 from memory, not from the physical markers. Check every stat, count, dimension symbol and movement type against the monster markers before relying on it.",
     "60 markers in total. Mask monsters (mask: true) only go in the cup when the Ancient One is Nyarlathotep.",
     "horror: null means the monster has no Horror check (printed '-').",
-    "Only the movement side (dimension, movement, awareness) is used by build-order step 4; the combat side arrives in step 6."
+    "Only the movement side (dimension, movement, awareness) is used by build-order step 4; the combat side arrives in step 6.",
+    "VERIFIED: 2026-10-08 from physical tokens"
   ],
   "monsters": [
     {
@@ -144,7 +145,7 @@
       "awareness": 0,
       "horror": null,
       "combat": {
-        "rating": 2,
+        "rating": -2,
         "damage": 2
       },
       "toughness": 1,
@@ -265,10 +266,10 @@
       "count": 2,
       "dimension": "SLASH",
       "movement": "NORMAL",
-      "awareness": -1,
+      "awareness": -2,
       "horror": {
-        "rating": -2,
-        "damage": 4
+        "rating": -1,
+        "damage": 2
       },
       "combat": {
         "rating": -2,
@@ -302,7 +303,7 @@
       "id": "high-priest",
       "name": "High Priest",
       "count": 1,
-      "dimension": "CIRCLE",
+      "dimension": "PLUS",
       "movement": "NORMAL",
       "awareness": -2,
       "horror": {
@@ -337,7 +338,7 @@
       "abilities": [
         "PHYSICAL_IMMUNITY"
       ],
-      "text": "Movement: the Hound of Tindalos moves directly to the location (not street) of the nearest investigator in Arkham. If there is none, it stays where it is."
+      "text": "Movement: the Hound of Tindalos moves directly to the location (not street) of the nearest investigator in Arkham (Other than the Hospital or Asylum). If there is none, it stays where it is."
     },
     {
       "id": "maniac",
@@ -352,7 +353,7 @@
         "damage": 1
       },
       "toughness": 1,
-      "text": "If the terror level is at least 6, the Maniac has toughness 2 and Endless."
+      "text": "If the terror level is at least 6, the Maniac's fight rating increases to -2, his combat damage increases to 3, and he gains Endless'"
     },
     {
       "id": "mi-go",
@@ -388,7 +389,7 @@
         "damage": 0
       },
       "toughness": 2,
-      "text": "If you fail a Combat check against the Nightgaunt, you are drawn through the nearest open gate."
+      "text": "If you fail a Combat check against the Nightgaunt, you are drawn through the nearest open gate. If two or more gates are the same distance from you, you choose which gate you are drawn through."
     },
     {
       "id": "the-black-man",
@@ -397,10 +398,7 @@
       "dimension": "CRESCENT",
       "movement": "NORMAL",
       "awareness": -3,
-      "horror": {
-        "rating": -1,
-        "damage": 0
-      },
+      "horror": null,
       "combat": {
         "rating": 0,
         "damage": 0
@@ -410,7 +408,7 @@
         "ENDLESS"
       ],
       "mask": true,
-      "text": "Instead of making a Combat check, pass a Luck (-1) check or be devoured."
+      "text": "Before making a Horror check, pass a Luck (-1) check or be devoured. If you pass, gain 2 Clue tokens. In either case, return the Black Man to the cup"
     },
     {
       "id": "the-bloated-woman",
@@ -431,7 +429,8 @@
       "abilities": [
         "ENDLESS"
       ],
-      "mask": true
+      "mask": true,
+      "text": "Before making a Horror check, pass a Will (+2) check or automatically fail the Horror check and the COMBAT check"
     },
     {
       "id": "the-dark-pharaoh",
@@ -452,7 +451,8 @@
       "abilities": [
         "ENDLESS"
       ],
-      "mask": true
+      "mask": true,
+      "text": "Use Lore in combat with the Dark Pharaoh instead of Fight"
     },
     {
       "id": "shoggoth",
@@ -460,7 +460,7 @@
       "count": 2,
       "dimension": "DIAMOND",
       "movement": "FAST",
-      "awareness": 0,
+      "awareness": -1,
       "horror": {
         "rating": -1,
         "damage": 3
@@ -479,7 +479,7 @@
       "id": "star-spawn",
       "name": "Star Spawn",
       "count": 2,
-      "dimension": "CIRCLE",
+      "dimension": "PLUS",
       "movement": "NORMAL",
       "awareness": -1,
       "horror": {
@@ -531,7 +531,8 @@
       "toughness": 2,
       "abilities": [
         "MAGICAL_IMMUNITY"
-      ]
+      ],
+      "text": "If you pass a Combat check against Warlock, return it to the box and gain 2 Clue tokens"
     },
     {
       "id": "witch",

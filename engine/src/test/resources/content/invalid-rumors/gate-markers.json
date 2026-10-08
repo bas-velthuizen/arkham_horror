@@ -1,0 +1,105 @@
+{
+  "review": [
+    "UNVERIFIED: transcribed 2026-10-06 from memory. Close modifiers and especially the dimension symbols need checking against the 16 physical gate markers.",
+    "Two markers per Other World.",
+    "VERIFIEDP: 2026-10-08 against physical markers"
+  ],
+  "gateMarkers": [
+    {
+      "id": "abyss-1",
+      "otherWorld": "abyss",
+      "closeModifier": -2,
+      "dimension": "HEXAGON"
+    },
+    {
+      "id": "abyss-2",
+      "otherWorld": "abyss",
+      "closeModifier": -2,
+      "dimension": "HEXAGON"
+    },
+    {
+      "id": "another-dimension-1",
+      "otherWorld": "another-dimension",
+      "closeModifier": 0,
+      "dimension": "SQUARE"
+    },
+    {
+      "id": "another-dimension-2",
+      "otherWorld": "another-dimension",
+      "closeModifier": 0,
+      "dimension": "SQUARE"
+    },
+    {
+      "id": "city-of-the-great-race-1",
+      "otherWorld": "city-of-the-great-race",
+      "closeModifier": 0,
+      "dimension": "TRIANGLE"
+    },
+    {
+      "id": "city-of-the-great-race-2",
+      "otherWorld": "city-of-the-great-race",
+      "closeModifier": 0,
+      "dimension": "TRIANGLE"
+    },
+    {
+      "id": "great-hall-of-celeano-1",
+      "otherWorld": "great-hall-of-celeano",
+      "closeModifier": 1,
+      "dimension": "STAR"
+    },
+    {
+      "id": "great-hall-of-celeano-2",
+      "otherWorld": "great-hall-of-celeano",
+      "closeModifier": 1,
+      "dimension": "STAR"
+    },
+    {
+      "id": "plateau-of-leng-1",
+      "otherWorld": "plateau-of-leng",
+      "closeModifier": -1,
+      "dimension": "DIAMOND"
+    },
+    {
+      "id": "plateau-of-leng-2",
+      "otherWorld": "plateau-of-leng",
+      "closeModifier": -1,
+      "dimension": "DIAMOND"
+    },
+    {
+      "id": "rlyeh-1",
+      "otherWorld": "rlyeh",
+      "closeModifier": -3,
+      "dimension": "PLUS"
+    },
+    {
+      "id": "rlyeh-2",
+      "otherWorld": "rlyeh",
+      "closeModifier": -3,
+      "dimension": "PLUS"
+    },
+    {
+      "id": "the-dreamlands-1",
+      "otherWorld": "the-dreamlands",
+      "closeModifier": 1,
+      "dimension": "SLASH"
+    },
+    {
+      "id": "the-dreamlands-2",
+      "otherWorld": "the-dreamlands",
+      "closeModifier": 1,
+      "dimension": "SLASH"
+    },
+    {
+      "id": "yuggoth-1",
+      "otherWorld": "yuggoth",
+      "closeModifier": -2,
+      "dimension": "CIRCLE"
+    },
+    {
+      "id": "yuggoth-2",
+      "otherWorld": "yuggoth",
+      "closeModifier": -2,
+      "dimension": "CIRCLE"
+    }
+  ]
+}

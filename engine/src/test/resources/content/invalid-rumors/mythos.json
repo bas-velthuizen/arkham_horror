@@ -1,0 +1,26 @@
+{
+  "review": [
+    "Test set: a Rumor without an activity street, a Rumor whose activity is not in a street, and a Headline without a clue location."
+  ],
+  "cards": [
+    {
+      "id": "rumor-without-activity",
+      "name": "Rumor Without Activity",
+      "type": "RUMOR",
+      "gateLocation": "unvisited-isle"
+    },
+    {
+      "id": "rumor-activity-at-location",
+      "name": "Rumor Activity At Location",
+      "type": "RUMOR",
+      "gateLocation": "black-cave",
+      "activityAt": "woods"
+    },
+    {
+      "id": "headline-without-clue",
+      "name": "Headline Without Clue",
+      "type": "HEADLINE",
+      "gateLocation": "woods"
+    }
+  ]
+}

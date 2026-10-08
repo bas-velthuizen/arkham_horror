@@ -1,7 +1,8 @@
 {
   "review": [
     "UNVERIFIED: transcribed 2026-10-06 from memory. Close modifiers and especially the dimension symbols need checking against the 16 physical gate markers.",
-    "Two markers per Other World."
+    "Two markers per Other World.",
+    "VERIFIEDP: 2026-10-08 against physical markers"
   ],
   "gateMarkers": [
     {
@@ -44,61 +45,61 @@
       "id": "great-hall-of-celeano-1",
       "otherWorld": "great-hall-of-celeano",
       "closeModifier": 1,
-      "dimension": "DIAMOND"
+      "dimension": "STAR"
     },
     {
       "id": "great-hall-of-celeano-2",
       "otherWorld": "great-hall-of-celeano",
       "closeModifier": 1,
-      "dimension": "DIAMOND"
+      "dimension": "STAR"
     },
     {
       "id": "plateau-of-leng-1",
       "otherWorld": "plateau-of-leng",
       "closeModifier": -1,
-      "dimension": "CRESCENT"
+      "dimension": "DIAMOND"
     },
     {
       "id": "plateau-of-leng-2",
       "otherWorld": "plateau-of-leng",
       "closeModifier": -1,
-      "dimension": "CRESCENT"
+      "dimension": "DIAMOND"
     },
     {
       "id": "rlyeh-1",
       "otherWorld": "rlyeh",
       "closeModifier": -3,
-      "dimension": "STAR"
+      "dimension": "PLUS"
     },
     {
       "id": "rlyeh-2",
       "otherWorld": "rlyeh",
       "closeModifier": -3,
-      "dimension": "STAR"
+      "dimension": "PLUS"
     },
     {
       "id": "the-dreamlands-1",
       "otherWorld": "the-dreamlands",
       "closeModifier": 1,
-      "dimension": "CIRCLE"
+      "dimension": "SLASH"
     },
     {
       "id": "the-dreamlands-2",
       "otherWorld": "the-dreamlands",
       "closeModifier": 1,
-      "dimension": "CIRCLE"
+      "dimension": "SLASH"
     },
     {
       "id": "yuggoth-1",
       "otherWorld": "yuggoth",
       "closeModifier": -2,
-      "dimension": "SLASH"
+      "dimension": "CIRCLE"
     },
     {
       "id": "yuggoth-2",
       "otherWorld": "yuggoth",
       "closeModifier": -2,
-      "dimension": "SLASH"
+      "dimension": "CIRCLE"
     }
   ]
 }

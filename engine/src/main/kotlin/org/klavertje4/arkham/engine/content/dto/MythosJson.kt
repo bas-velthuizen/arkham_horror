@@ -18,7 +18,10 @@ data class MythosCardJson(
     /** An `EnvironmentKind` name; environments only. */
     val environment: String? = null,
     val gateLocation: String,
-    val clueLocation: String,
+    /** Required, except on a Rumor. */
+    val clueLocation: String? = null,
+    /** The street where a Rumor's activity happens; Rumors only. */
+    val activityAt: String? = null,
     /** `DimensionSymbol` names in the black movement box. */
     val blackMoves: List<String> = emptyList(),
     /** `DimensionSymbol` names in the white movement box. */

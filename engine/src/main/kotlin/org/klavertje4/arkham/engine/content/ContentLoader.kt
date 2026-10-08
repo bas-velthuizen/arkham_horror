@@ -166,7 +166,18 @@ object ContentLoader {
             errors += "$where must name an environment kind exactly when it is an ENVIRONMENT"
         }
         for ((field, id) in listOf("gateLocation" to src.gateLocation, "clueLocation" to src.clueLocation)) {
-            if (board.areaOrNull(AreaId(id))?.isUnstable != true) errors += "$where $field '$id' is not an unstable location"
+            if (id != null && board.areaOrNull(AreaId(id))?.isUnstable != true) {
+                errors += "$where $field '$id' is not an unstable location"
+            }
+        }
+        if (type != null && type != MythosType.RUMOR && src.clueLocation == null) {
+            errors += "$where needs a clueLocation unless it is a RUMOR"
+        }
+        if (type != null && (type == MythosType.RUMOR) != (src.activityAt != null)) {
+            errors += "$where must name an activityAt street exactly when it is a RUMOR"
+        }
+        if (src.activityAt != null && board.areaOrNull(AreaId(src.activityAt))?.kind != AreaKind.STREET) {
+            errors += "$where activityAt '${src.activityAt}' is not a street"
         }
         val black = src.blackMoves.mapNotNullTo(mutableSetOf()) { enumOrError<DimensionSymbol>(it, "$where blackMoves", errors) }
         val white = src.whiteMoves.mapNotNullTo(mutableSetOf()) { enumOrError<DimensionSymbol>(it, "$where whiteMoves", errors) }
@@ -179,7 +190,8 @@ object ContentLoader {
             type = type!!,
             environment = environment,
             gateLocation = AreaId(src.gateLocation),
-            clueLocation = AreaId(src.clueLocation),
+            clueLocation = src.clueLocation?.let(::AreaId),
+            activityAt = src.activityAt?.let(::AreaId),
             blackMoves = black,
             whiteMoves = white,
             text = src.text,

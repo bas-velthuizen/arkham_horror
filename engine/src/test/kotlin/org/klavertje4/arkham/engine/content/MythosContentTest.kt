@@ -1,6 +1,8 @@
 package org.klavertje4.arkham.engine.content
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.klavertje4.arkham.engine.TestGames.JOE
 import org.klavertje4.arkham.engine.TestGames.KATE
@@ -54,5 +56,32 @@ class MythosContentTest {
         content.board.closingAtTerror(6) shouldBe listOf(AreaId("curiositie-shoppe"))
         content.board.closingAtTerror(9) shouldBe listOf(AreaId("ye-olde-magick-shoppe"))
         content.board.closingAtTerror(4).shouldBeEmpty()
+    }
+
+    /** Errors from the `invalid-rumors` test set that mention Mythos card [id]. */
+    private fun rumorSetErrorsFor(id: String): List<String> {
+        val e = shouldThrow<ContentValidationException> { ContentLoader.load("invalid-rumors") }
+        return e.errors.filter { "'$id'" in it }
+    }
+
+    @Test
+    fun `a Rumor without an activityAt street is a validation error`() {
+        rumorSetErrorsFor("rumor-without-activity") shouldContainExactly listOf(
+            "Mythos card 'rumor-without-activity' must name an activityAt street exactly when it is a RUMOR",
+        )
+    }
+
+    @Test
+    fun `a Rumor whose activityAt is not a street is a validation error`() {
+        rumorSetErrorsFor("rumor-activity-at-location") shouldContainExactly listOf(
+            "Mythos card 'rumor-activity-at-location' activityAt 'woods' is not a street",
+        )
+    }
+
+    @Test
+    fun `a card other than a Rumor needs a clueLocation`() {
+        rumorSetErrorsFor("headline-without-clue") shouldContainExactly listOf(
+            "Mythos card 'headline-without-clue' needs a clueLocation unless it is a RUMOR",
+        )
     }
 }

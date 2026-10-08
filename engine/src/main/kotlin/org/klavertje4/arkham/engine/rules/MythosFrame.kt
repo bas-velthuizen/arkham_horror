@@ -74,7 +74,7 @@ data class MythosFrame(
                 if (cmd.target !in prompt.choices) {
                     throw IllegalCommandException("seat ${cmd.target} cannot take the clue token")
                 }
-                state.copy(awaiting = null).pickUpClues(cmd.target, card(ctx).clueLocation, ctx)
+                state.copy(awaiting = null).pickUpClues(cmd.target, checkNotNull(card(ctx).clueLocation), ctx)
             }
             is ChooseNoInvestigator -> {
                 if (!prompt.mayDecline) throw IllegalCommandException("someone must take the clue token")
@@ -134,7 +134,7 @@ data class MythosFrame(
     private fun clue(state: GameState, ctx: RuleContext): GameState {
         val location = card(ctx).clueLocation
         val next = state.replaceTop(copy(stage = Stage.MOVE))
-        if (location in state.board.gates) return next
+        if (location == null || location in state.board.gates) return next
         ctx.emit(ClueTokenPlaced(location))
         val placed = next.copy(board = next.board.withClues(location, next.board.cluesAt(location) + 1))
         val present = placed.seatsAt(location)

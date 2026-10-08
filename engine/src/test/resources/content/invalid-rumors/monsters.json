@@ -1,0 +1,24 @@
+{
+  "review": [
+    "Test set: a single monster, so only the Mythos cards are invalid."
+  ],
+  "monsters": [
+    {
+      "id": "byakhee",
+      "name": "Byakhee",
+      "count": 3,
+      "dimension": "CIRCLE",
+      "movement": "FLYING",
+      "awareness": -2,
+      "horror": {
+        "rating": -1,
+        "damage": 1
+      },
+      "combat": {
+        "rating": 0,
+        "damage": 2
+      },
+      "toughness": 1
+    }
+  ]
+}

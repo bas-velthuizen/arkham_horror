@@ -56,6 +56,9 @@ enum class EnvironmentKind { MYSTIC, URBAN, WEATHER }
  * A Mythos card: where its gate opens, where its clue token goes, which
  * dimension symbols move along black and white arrows, and its ability text.
  * Abilities with rules are looked up by [id] in `rules.MythosAbilities`.
+ *
+ * @property clueLocation where the clue token goes; only a Rumor may have none
+ * @property activityAt   the street where a Rumor's activity happens; Rumors only
  */
 data class MythosCard(
     val id: MythosCardId,
@@ -63,7 +66,8 @@ data class MythosCard(
     val type: MythosType,
     val environment: EnvironmentKind?,
     val gateLocation: AreaId,
-    val clueLocation: AreaId,
+    val clueLocation: AreaId?,
+    val activityAt: AreaId? = null,
     val blackMoves: Set<DimensionSymbol>,
     val whiteMoves: Set<DimensionSymbol>,
     val text: String,
