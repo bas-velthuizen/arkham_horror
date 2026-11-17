@@ -354,6 +354,25 @@ can't both be set). Possessions arrive with the card decks.
   and none is left, the investigators **lose** (`endInDefeat`, which interrupts
   like awakening).
 
+**Combat (step 6) — decisions:**
+
+- **Prompt:** a dedicated `FightOrEvadePrompt(seat, monster, inCombat,
+  canFlee)`, answered by `Fight` or `Evade`, so the client knows which monster
+  it faces; used both when meeting a monster during movement (`inCombat`
+  false) and inside combat (`Evade` flees).
+- **Frames:** `MeetMonstersFrame` deals with each monster in an area once
+  (in marker order), when the investigator leaves it or ends movement there;
+  `CombatFrame` runs Horror check → fight/flee. Any combat ends movement;
+  evading every monster lets them move on. A delayed investigator doesn't move,
+  so meets no monsters. Defeated monsters become `monsterTrophies` (Endless
+  ones go back to the cup).
+- **Monster abilities:** only the keywords — Ambush, Endless, Nightmarish X,
+  Overwhelming X. Monsters' own rules text (Dimensional Shambler, Nightgaunt,
+  Maniac, …) is deferred; the mask monsters never enter Yig's cup.
+- **Weapons and spells** move to step 12 with possessions. Until then
+  Resistance/Immunity and Undead have no effect.
+- **No `monsterAppears` encounter effect yet** (no current card needs it).
+
 ---
 
 ## 4. The app layer
@@ -541,14 +560,18 @@ CI: `./gradlew check` (engine + app) and `npm run test` + `npm run build`
    Outskirts / terror, monster movement (all 5 types), surge.
 5. **Encounters** — Arkham (location decks, subset) + Other World (gate deck,
    subset); draw-through, explore, return.
-6. **Combat & evade** — horror → fight/flee → damage, trophies, weapons/spells,
-   status fates (insane/unconscious/LiTaS/devoured).
+6. **Combat & evade** — horror → fight/flee → damage, monster trophies,
+   keyword abilities (status fates already landed in step 5).
 7. **Close / seal gates**, dimension-symbol cleanup, **victory A & B**.
 8. **Awaken conditions** + **final battle** + **victory C / defeat**.
 9. **`app`** — persistence, `GameSession`, REST lobby, STOMP, redaction.
 10. **`frontend`** — session/lobby, board render, prompt-driven game view.
-11. **Yig + 2 investigators + playable card subset** as `content/base`.
-12. **e2e happy path**, CI.
+11. **Choose-monster prompt** — the player picks the order in which to meet the
+    monsters in an area (`MeetMonstersFrame` now uses marker order).
+12. **Yig + 2 investigators + playable card subset** as `content/base`, with
+    possessions: weapons/spells in combat (hands, Spell check, exhaust),
+    Physical/Magical Resistance/Immunity, Undead, and item discards on fates.
+13. **e2e happy path**, CI.
 
 Steps 1–8 are pure `engine` with tests and need no framework — that's where we
 start writing code.

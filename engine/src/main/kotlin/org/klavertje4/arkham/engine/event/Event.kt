@@ -190,6 +190,18 @@ enum class Fate {
     DEVOURED,
 }
 
+/** The investigator in [seat] evaded [marker], or fled from it in combat. */
+data class MonsterEvaded(val seat: Int, val marker: MonsterMarkerId) : Event
+
+/** The investigator in [seat] is in combat with [marker]. */
+data class CombatStarted(val seat: Int, val marker: MonsterMarkerId) : Event
+
+/**
+ * The investigator in [seat] defeated [marker]: taken as a monster trophy, or
+ * back to the cup if it is Endless ([trophy] false).
+ */
+data class MonsterDefeated(val seat: Int, val marker: MonsterMarkerId, val trophy: Boolean) : Event
+
 /**
  * An investigator met a [fate], discarding [cluesDiscarded] clue tokens (half,
  * rounded down; all if devoured) and ending up in [to] (unchanged if devoured).

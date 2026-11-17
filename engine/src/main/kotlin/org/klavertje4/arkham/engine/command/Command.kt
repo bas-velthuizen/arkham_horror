@@ -60,3 +60,9 @@ data class ChooseOption(override val seat: Int, val option: Int) : Command
 
 /** Replace a devoured investigator with [investigator], offered by a [org.klavertje4.arkham.engine.prompt.ChooseNewInvestigatorPrompt]. */
 data class ChooseNewInvestigator(override val seat: Int, val investigator: InvestigatorId) : Command
+
+/** Fight the monster offered by a [org.klavertje4.arkham.engine.prompt.FightOrEvadePrompt]: a Combat check. */
+data class Fight(override val seat: Int) : Command
+
+/** Evade (or, in combat, flee) the monster offered by a [org.klavertje4.arkham.engine.prompt.FightOrEvadePrompt]: an Evade check. */
+data class Evade(override val seat: Int) : Command

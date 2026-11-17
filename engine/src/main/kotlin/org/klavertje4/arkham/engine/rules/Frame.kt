@@ -71,6 +71,14 @@ data class CheckResult(
     val passed: Boolean,
 ) : FrameResult
 
+/**
+ * An investigator dealt with every monster in an area ([MeetMonstersFrame]).
+ *
+ * @property evadedAll every monster was evaded: no combat happened and they
+ *                     may go on moving
+ */
+data class MonstersMet(val evadedAll: Boolean) : FrameResult
+
 /** The frame on top of the resolution stack, or null if it is empty. */
 val GameState.topFrame: Frame? get() = stack.lastOrNull()
 

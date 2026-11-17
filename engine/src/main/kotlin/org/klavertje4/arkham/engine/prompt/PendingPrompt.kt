@@ -3,6 +3,7 @@ package org.klavertje4.arkham.engine.prompt
 import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.CheckKind
 import org.klavertje4.arkham.engine.model.InvestigatorId
+import org.klavertje4.arkham.engine.model.MonsterMarkerId
 import org.klavertje4.arkham.engine.model.SliderPositions
 
 /**
@@ -169,4 +170,21 @@ data class ChooseOptionPrompt(
 data class ChooseNewInvestigatorPrompt(
     override val seat: Int,
     val choices: List<InvestigatorId>,
+) : PendingPrompt
+
+/**
+ * An investigator faces [monster]: answered by
+ * [org.klavertje4.arkham.engine.command.Fight] or
+ * [org.klavertje4.arkham.engine.command.Evade].
+ *
+ * @property inCombat false when meeting the monster during movement (an Evade
+ *                    check avoids combat); true in combat (an Evade check flees)
+ * @property canFlee  whether [org.klavertje4.arkham.engine.command.Evade] is
+ *                    allowed (not in combat with an Ambush monster)
+ */
+data class FightOrEvadePrompt(
+    override val seat: Int,
+    val monster: MonsterMarkerId,
+    val inCombat: Boolean,
+    val canFlee: Boolean,
 ) : PendingPrompt

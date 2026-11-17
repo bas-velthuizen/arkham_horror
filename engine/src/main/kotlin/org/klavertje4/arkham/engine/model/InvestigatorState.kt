@@ -4,7 +4,7 @@ package org.klavertje4.arkham.engine.model
  * One investigator's in-game state, indexed by seat in [GameState.investigators].
  *
  * Set up from the investigator's sheet (`Engine.newGame`); the sheet's
- * [SkillSheet] is copied in so the state is self-contained. Possessions,
+ * [SkillSheet] is copied in so the state is self-contained. Possessions, gate
  * trophies and the remaining statuses (arrested, retainer, …) arrive with the
  * build-order steps that use them.
  *
@@ -18,6 +18,7 @@ package org.klavertje4.arkham.engine.model
  * @property ability   the sheet's special ability, which some rules check for
  * @property clues     clue tokens held; each can be spent on a check for an extra die
  * @property blessing  Blessed / Cursed status, which shifts the success threshold
+ * @property monsterTrophies monsters defeated and kept as trophies
  * @property devoured  out of play: takes no further part until replaced by a
  *                     new investigator (once content has spare investigators)
  */
@@ -37,6 +38,7 @@ data class InvestigatorState(
     val delayed: Boolean = false,
     val explored: Boolean = false,
     val ability: AbilityId? = null,
+    val monsterTrophies: List<MonsterMarkerId> = emptyList(),
     val devoured: Boolean = false,
 ) {
     init {
