@@ -140,6 +140,16 @@ class FateTest {
     }
 
     @Test
+    fun `a seat that is out for good is skipped by the First Player marker`() {
+        val start = TestGames.state(
+            investigators = listOf(investigator(), investigator().copy(devoured = true), investigator()),
+            phase = Phase.MYTHOS,
+        ).copy(devoured = setOf(JOE, KATE))
+        val state = engine.step(start, mutableListOf())
+        state.firstPlayerSeat shouldBe 2
+    }
+
+    @Test
     fun `when every seat is devoured and nobody is left to replace them, the investigators lose`() {
         val doomed = investigator(position = newspaper).copy(sanity = 1, stamina = 1)
         val start = TestGames.state(investigators = listOf(doomed), phase = Phase.MOVEMENT).copy(devoured = setOf(JOE, KATE))

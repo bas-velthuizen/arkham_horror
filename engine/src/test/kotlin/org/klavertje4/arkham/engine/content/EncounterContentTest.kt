@@ -35,7 +35,7 @@ class EncounterContentTest {
 
     @Test
     fun `invalid encounter content reports every problem`() {
-        val e = shouldThrow<ContentValidationException> { ContentLoader.load("invalid-encounters") }
+        val e = shouldThrow<ContentValidationException> { ContentLoader.load("invalid-encounters", fallback = "base") }
         e.errors shouldContainAll listOf(
             "location card 'bad-1' must have an encounter for each of [curiositie-shoppe, newspaper, train-station], has [newspaper, train-station]",
             "location card 'bad-1' at 'newspaper' uses 'returnToArkham', which only works in an Other World",

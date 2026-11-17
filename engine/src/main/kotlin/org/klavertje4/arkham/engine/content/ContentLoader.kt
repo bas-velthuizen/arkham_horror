@@ -57,9 +57,10 @@ object ContentLoader {
         prettyPrint = false
     }
 
-    fun load(setId: String = "base"): Content {
-        val boardJson = readJson(setId, "board.json") { json.decodeFromString(BoardJson.serializer(), it) }
-        val investigatorsJson = readJson(setId, "investigators.json") {
+    /** [fallback] names a set to read any file missing from [setId] from, so test sets hold only what they change. */
+    fun load(setId: String = "base", fallback: String? = null): Content {
+        val boardJson = readJson(setId, fallback, "board.json") { json.decodeFromString(BoardJson.serializer(), it) }
+        val investigatorsJson = readJson(setId, fallback, "investigators.json") {
             json.decodeFromString(InvestigatorsJson.serializer(), it)
         }
         val errors = mutableListOf<String>()
@@ -67,26 +68,26 @@ object ContentLoader {
             ?: throw ContentValidationException(setId, errors)
         val investigators = investigatorsJson.investigators.mapNotNull { buildInvestigator(it, board, errors) }
 
-        val monsters = readJson(setId, "monsters.json") { json.decodeFromString(MonstersJson.serializer(), it) }
+        val monsters = readJson(setId, fallback, "monsters.json") { json.decodeFromString(MonstersJson.serializer(), it) }
             .monsters.mapNotNull { buildMonster(it, errors) }
-        val gateMarkers = readJson(setId, "gate-markers.json") { json.decodeFromString(GateMarkersJson.serializer(), it) }
+        val gateMarkers = readJson(setId, fallback, "gate-markers.json") { json.decodeFromString(GateMarkersJson.serializer(), it) }
             .gateMarkers.mapNotNull { buildGateMarker(it, board, errors) }
-        val ancientOnes = readJson(setId, "ancient-ones.json") { json.decodeFromString(AncientOnesJson.serializer(), it) }
+        val ancientOnes = readJson(setId, fallback, "ancient-ones.json") { json.decodeFromString(AncientOnesJson.serializer(), it) }
             .ancientOnes.mapNotNull { buildAncientOne(it, errors) }
-        val mythosCards = readJson(setId, "mythos.json") { json.decodeFromString(MythosJson.serializer(), it) }
+        val mythosCards = readJson(setId, fallback, "mythos.json") { json.decodeFromString(MythosJson.serializer(), it) }
             .cards.mapNotNull { buildMythosCard(it, board, errors) }
 
         val encounters = EncounterLoader(board, errors)
         val locationDecks = board.neighborhoods.associate { neighborhood ->
-            val deck = readJson(setId, "locations/${neighborhood.locationDeckId}.json") {
+            val deck = readJson(setId, fallback, "locations/${neighborhood.locationDeckId}.json") {
                 json.decodeFromString(LocationDeckJson.serializer(), it)
             }
             if (deck.cards.isEmpty()) errors += "location deck '${neighborhood.locationDeckId}' has no cards"
             neighborhood.id to deck.cards.map { encounters.locationCard(neighborhood, it) }
         }
-        val gateCards = readJson(setId, "gate-encounters.json") { json.decodeFromString(GateEncountersJson.serializer(), it) }
+        val gateCards = readJson(setId, fallback, "gate-encounters.json") { json.decodeFromString(GateEncountersJson.serializer(), it) }
             .cards.mapNotNull { encounters.gateCard(it) }
-        val locationAbilities = readJson(setId, "location-abilities.json") {
+        val locationAbilities = readJson(setId, fallback, "location-abilities.json") {
             json.decodeFromString(LocationAbilitiesJson.serializer(), it)
         }.abilities.map { encounters.locationAbility(it) }
 
@@ -278,9 +279,10 @@ object ContentLoader {
         return SliderTrack(raw.map { it[0] to it[1] })
     }
 
-    private fun <T> readJson(setId: String, file: String, parse: (String) -> T): T {
+    private fun <T> readJson(setId: String, fallback: String?, file: String, parse: (String) -> T): T {
         val path = "content/$setId/$file"
         val stream = javaClass.classLoader.getResourceAsStream(path)
+            ?: fallback?.let { javaClass.classLoader.getResourceAsStream("content/$it/$file") }
             ?: throw ContentValidationException(setId, listOf("missing resource '$path'"))
         val text = stream.bufferedReader().use { it.readText() }
         return try {

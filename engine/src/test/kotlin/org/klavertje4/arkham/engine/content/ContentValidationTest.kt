@@ -23,13 +23,13 @@ class ContentValidationTest {
 
     @Test
     fun `a set without monsters is a validation error`() {
-        val e = shouldThrow<ContentValidationException> { ContentLoader.load("invalid-no-monsters") }
+        val e = shouldThrow<ContentValidationException> { ContentLoader.load("invalid-no-monsters", fallback = "base") }
         e.errors shouldContain "no monsters"
     }
 
     @Test
     fun `a misspelled Mythos card type is reported once, without an environment mismatch`() {
-        val e = shouldThrow<ContentValidationException> { ContentLoader.load("invalid-no-monsters") }
+        val e = shouldThrow<ContentValidationException> { ContentLoader.load("invalid-no-monsters", fallback = "base") }
         e.errors.filter { "icy-conditions" in it } shouldContainExactly listOf(
             "Mythos card 'icy-conditions' type has invalid value 'ENVIRONMNET'",
         )

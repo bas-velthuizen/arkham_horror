@@ -19,6 +19,7 @@ import org.klavertje4.arkham.engine.model.RngState
 import org.klavertje4.arkham.engine.model.shuffled
 import org.klavertje4.arkham.engine.rules.Interruption
 import org.klavertje4.arkham.engine.rules.RuleContext
+import org.klavertje4.arkham.engine.rules.spareInvestigators
 import org.klavertje4.arkham.engine.rules.startingState
 import org.klavertje4.arkham.engine.rules.topFrame
 import org.klavertje4.arkham.engine.rules.withPhaseFrames
@@ -156,7 +157,10 @@ class Engine(val content: Content) {
                 state.copy(phase = Phase.UPKEEP, activeSeat = state.firstPlayerSeat)
             }
             Phase.MYTHOS -> {
-                val nextFirstPlayer = (state.firstPlayerSeat + 1) % state.seatCount
+                // A devoured seat with no replacement left is out for good and skips the marker.
+                val outForGood = state.spareInvestigators(RuleContext(content, sink)).isEmpty()
+                val nextFirstPlayer = (1..state.seatCount).map { (state.firstPlayerSeat + it) % state.seatCount }
+                    .first { !outForGood || !state.investigator(it).devoured }
                 val nextTurn = state.turn + 1
                 sink += PhaseAdvanced(from = Phase.MYTHOS, to = Phase.UPKEEP, turn = nextTurn)
                 sink += FirstPlayerPassed(nextFirstPlayer)

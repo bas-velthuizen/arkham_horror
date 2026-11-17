@@ -60,7 +60,7 @@ class MythosContentTest {
 
     /** Errors from the `invalid-rumors` test set that mention Mythos card [id]. */
     private fun rumorSetErrorsFor(id: String): List<String> {
-        val e = shouldThrow<ContentValidationException> { ContentLoader.load("invalid-rumors") }
+        val e = shouldThrow<ContentValidationException> { ContentLoader.load("invalid-rumors", fallback = "base") }
         return e.errors.filter { "'$id'" in it }
     }
 

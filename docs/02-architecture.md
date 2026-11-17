@@ -403,8 +403,9 @@ every ~25 events and on graceful shutdown.
 
 Arkham Horror is open-information *except* the order of face-down decks and the
 monster cup. The redactor projects `GameState` → `GameSnapshot` by replacing
-`monsterCup`, `gateStack`, and each deck's draw pile with **counts only**.
-Everything else (all investigators' items, clues, positions) is sent to everyone.
+`monsterCup`, `gateStack`, `gateDeck`, and each deck's draw pile with **counts
+only**, and by dropping `seed` and `rng`: from those a client could replay the
+generator and predict every future roll, draw and shuffle. Everything else (all investigators' items, clues, positions) is sent to everyone.
 
 ### 4.5 Identity
 
