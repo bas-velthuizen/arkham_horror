@@ -13,14 +13,13 @@ import org.klavertje4.arkham.engine.model.BoardState
 import org.klavertje4.arkham.engine.model.GameId
 import org.klavertje4.arkham.engine.model.GameState
 import org.klavertje4.arkham.engine.model.InvestigatorId
-import org.klavertje4.arkham.engine.model.InvestigatorState
 import org.klavertje4.arkham.engine.model.MythosState
 import org.klavertje4.arkham.engine.model.Phase
 import org.klavertje4.arkham.engine.model.RngState
-import org.klavertje4.arkham.engine.model.SliderPositions
 import org.klavertje4.arkham.engine.model.shuffled
-import org.klavertje4.arkham.engine.rules.AncientOneAwoke
+import org.klavertje4.arkham.engine.rules.Interruption
 import org.klavertje4.arkham.engine.rules.RuleContext
+import org.klavertje4.arkham.engine.rules.startingState
 import org.klavertje4.arkham.engine.rules.topFrame
 import org.klavertje4.arkham.engine.rules.withPhaseFrames
 
@@ -45,9 +44,8 @@ class IllegalCommandException(message: String) : RuntimeException(message)
  * Each phase pushes its frame on entry, so an **empty stack means the current
  * phase is over** and [step] enters the next one (§3.6).
  *
- * ### Through milestone-1 step 4
- * Setup, Upkeep, Movement and Mythos have rules; the encounter phases pass
- * straight through. When the Ancient One awakens the game enters
+ * ### Through milestone-1 step 5
+ * Setup and all five turn phases have rules. When the Ancient One awakens the game enters
  * [Phase.FINAL_BATTLE], where it stops until the final battle exists (step 8).
  * [run] keeps a safety valve so a loop that never blocks fails loudly instead
  * of hanging.
@@ -59,8 +57,8 @@ class Engine(val content: Content) {
      * investigator at their home with their sheet's Sanity, Stamina, money and
      * clues, and a clue token on every unstable location (except those an
      * investigator's sheet excludes). The monster cup holds every monster marker
-     * (mask monsters only if the [ancientOne] calls for them); the gate markers
-     * and the Mythos deck are shuffled.
+     * (mask monsters only if the [ancientOne] calls for them); the gate markers,
+     * the Mythos deck and the gate deck are shuffled.
      *
      * The game starts in [Phase.SETUP], where each seat places their sliders
      * freely and then the first player resolves the first Mythos card; seat 0
@@ -82,18 +80,7 @@ class Engine(val content: Content) {
         val sheets = investigators.map(content::investigator)
         val states = sheets.mapIndexed { seat, sheet ->
             events += InvestigatorSetUp(seat, sheet.id, sheet.home, sheet.money, sheet.clues)
-            InvestigatorState(
-                id = sheet.id,
-                sheet = sheet.skills,
-                sliders = SliderPositions(0, 0, 0),
-                focus = sheet.focus,
-                maxSanity = sheet.sanity,
-                maxStamina = sheet.stamina,
-                money = sheet.money,
-                clues = sheet.clues,
-                position = sheet.home,
-                ability = sheet.ability.id,
-            )
+            startingState(sheet)
         }
 
         val noClue = sheets.mapNotNullTo(mutableSetOf()) { it.noSetupClueAt }
@@ -103,7 +90,8 @@ class Engine(val content: Content) {
         val ancient = content.ancientOne(ancientOne)
         val cup = content.monsterMarkers.filterValues { !it.mask || ancient.maskMonsters }.keys.sortedBy { it.value }
         val (gateStack, rngAfterGates) = RngState.seeded(seed).shuffled(content.gateMarkers.keys.sortedBy { it.value })
-        val (mythosDeck, rng) = rngAfterGates.shuffled(content.mythosCards.keys.sortedBy { it.value })
+        val (mythosDeck, rngAfterMythos) = rngAfterGates.shuffled(content.mythosCards.keys.sortedBy { it.value })
+        val (gateDeck, rng) = rngAfterMythos.shuffled(content.gateCards.keys.sortedBy { it.value })
 
         val state = GameState(
             id = id,
@@ -120,6 +108,7 @@ class Engine(val content: Content) {
             monsterCup = cup,
             gateStack = gateStack,
             mythos = MythosState(drawPile = mythosDeck),
+            gateDeck = gateDeck,
             stack = emptyList(),
             awaiting = null,
             outcome = null,
@@ -152,7 +141,7 @@ class Engine(val content: Content) {
     fun step(state: GameState, sink: MutableList<Event>): GameState {
         requireContent(state)
         require(state.awaiting == null) { "cannot step while awaiting ${state.awaiting}" }
-        state.topFrame?.let { frame -> return untilAwakening { frame.step(state, RuleContext(content, sink)) } }
+        state.topFrame?.let { frame -> return untilInterrupted { frame.step(state, RuleContext(content, sink)) } }
         return enterNextPhase(state, sink)
     }
 
@@ -189,14 +178,15 @@ class Engine(val content: Content) {
     }
 
     /**
-     * Runs a frame call. If the Ancient One awakens during it, the rest of the
-     * call is abandoned and the game continues from the awakened state.
+     * Runs a frame call. If the Ancient One awakens or the game ends during it,
+     * the rest of the call is abandoned and the game continues from the
+     * resulting state.
      */
-    private inline fun untilAwakening(call: () -> GameState): GameState =
+    private inline fun untilInterrupted(call: () -> GameState): GameState =
         try {
             call()
-        } catch (awoke: AncientOneAwoke) {
-            awoke.state
+        } catch (interruption: Interruption) {
+            interruption.state
         }
 
     /**
@@ -221,7 +211,7 @@ class Engine(val content: Content) {
         val frame = checkNotNull(state.topFrame) { "awaiting $awaiting with an empty resolution stack" }
         val sink = mutableListOf<Event>()
         val applied = try {
-            untilAwakening { frame.apply(state, cmd, RuleContext(content, sink)) }
+            untilInterrupted { frame.apply(state, cmd, RuleContext(content, sink)) }
         } catch (e: IllegalCommandException) {
             return Result.failure(e)
         }

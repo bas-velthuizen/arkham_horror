@@ -1,21 +1,26 @@
 package org.klavertje4.arkham.engine.content
 
 import org.klavertje4.arkham.engine.model.AncientOneId
+import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.ContentVersion
+import org.klavertje4.arkham.engine.model.GateCardId
 import org.klavertje4.arkham.engine.model.GateMarkerId
 import org.klavertje4.arkham.engine.model.InvestigatorId
 import org.klavertje4.arkham.engine.model.MonsterId
 import org.klavertje4.arkham.engine.model.MonsterMarkerId
 import org.klavertje4.arkham.engine.model.MythosCardId
+import org.klavertje4.arkham.engine.model.NeighborhoodId
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * An immutable, loaded content set — everything static a game is bound to.
  *
  * Carries the [board], the [investigators] sheets, the [monsters], the
- * [gateMarkers], the [ancientOnes] and the Mythos deck ([mythosCards]). The
- * other card decks arrive in later build steps. A game stores its
- * [ContentVersion] so an in-progress game keeps the content it started with.
+ * [gateMarkers], the [ancientOnes], the Mythos deck ([mythosCards]), each
+ * neighborhood's location deck ([locationDecks]), the gate deck ([gateCards])
+ * and the [locationAbilities]. The investigator card decks arrive in later
+ * build steps. A game stores its [ContentVersion] so an in-progress game keeps
+ * the content it started with.
  */
 data class Content(
     val version: ContentVersion,
@@ -25,6 +30,9 @@ data class Content(
     val gateMarkers: Map<GateMarkerId, GateMarker>,
     val ancientOnes: Map<AncientOneId, AncientOne>,
     val mythosCards: Map<MythosCardId, MythosCard>,
+    val locationDecks: Map<NeighborhoodId, List<LocationCard>>,
+    val gateCards: Map<GateCardId, GateCard>,
+    val locationAbilities: Map<AreaId, LocationAbility>,
 ) {
     /** Every monster marker (`<monster>-1` … `<monster>-<count>`) and its kind. */
     val monsterMarkers: Map<MonsterMarkerId, Monster> = buildMap {
@@ -47,6 +55,12 @@ data class Content(
 
     fun mythosCard(id: MythosCardId): MythosCard =
         mythosCards[id] ?: error("no Mythos card '${id.value}' in content ${version.value}")
+
+    fun locationDeck(id: NeighborhoodId): List<LocationCard> =
+        locationDecks[id] ?: error("no location deck for '${id.value}' in content ${version.value}")
+
+    fun gateCard(id: GateCardId): GateCard =
+        gateCards[id] ?: error("no gate card '${id.value}' in content ${version.value}")
 }
 
 /**

@@ -9,20 +9,25 @@ loaded by `ContentLoader` into the immutable `Content` registry.
 |------|--------|
 | `board.json` | **Verified** against the physical board (2026-10-02) — see below. |
 | `investigators.json` | Kate Winthrop and Joe Diamond, transcribed from photos of their sheets ([Kate](../../../../../../docs/kate-winthrop-front.jpg), [Joe](../../../../../../docs/joe-diamond-front.jpg)) and **reviewed** (2026-10-05). |
-| `monsters.json` | All 60 base-set markers (29 kinds, 5 of them mask monsters). **Unverified**: transcribed from memory (2026-10-06). |
-| `gate-markers.json` | The 16 gate markers. **Unverified**: transcribed from memory; the close modifiers and dimension symbols especially need checking. |
-| `ancient-ones.json` | Yig. **Unverified**: transcribed from memory; only the doom track (10) is used so far. |
-| `mythos.json` | A 10-card subset. **Unverified**: names and types are from memory; gate and clue locations, movement boxes and missing card texts are placeholders. |
+| `monsters.json` | All 60 base-set markers (29 kinds, 5 of them mask monsters). **Verified** against the physical markers (2026-10-08). |
+| `gate-markers.json` | The 16 gate markers. **Verified** against the physical markers (2026-10-08). |
+| `ancient-ones.json` | Yig. **Reviewed** (2026-10-08). |
+| `mythos.json` | A 10-card subset. **Verified** against the physical cards (2026-10-08). Rumors name the street of their activity (`activityAt`). |
+| `locations/*.json` | One deck per neighborhood, two cards each. **Unverified placeholders** (step 5): modelled on base-set cards, not transcriptions. |
+| `gate-encounters.json` | Four gate cards, one per colour. **Unverified placeholders** (step 5). |
+| `location-abilities.json` | St. Mary's Hospital and Arkham Asylum healing. **Unverified**: texts from memory. |
 
-The location, gate-encounter and investigator card decks are added here in
+The investigator card decks (items, spells, skills, allies) are added here in
 later milestone-1 build-order steps.
 
 ## Unverified content
 
-The step-4 files above were written without the physical components to hand.
-Check them against the monster markers, gate markers, Yig's sheet and the
-Mythos cards, then mark them reviewed here and in each file's `review` array,
-as was done for `board.json` and `investigators.json`.
+The step-5 encounter files were written without the physical cards to hand.
+The location and gate cards are placeholders: replace each with a real card
+whose effects fit the step-5 effect vocabulary (`docs/02-architecture.md`,
+"Encounters (step 5)") — no items, spells, allies, skills or monsters yet.
+Check the location abilities against the board. Then mark them reviewed here
+and in each file's `review` array.
 
 ## `board.json` — verification
 

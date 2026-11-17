@@ -7,7 +7,8 @@ import org.klavertje4.arkham.engine.model.Phase
  * Runs one phase's per-investigator rules for each seat in turn, clockwise from
  * the First Player (`docs/01-rules-and-entities.md` §1). Pushed when the phase
  * begins; pops once every seat has acted, which tells the engine the phase is
- * over.
+ * over. A devoured investigator's seat is skipped, except in Upkeep, where
+ * their player picks a replacement.
  *
  * @property seats the seats still to act, in order
  */
@@ -18,6 +19,7 @@ data class SeatOrderFrame(
 
     override fun step(state: GameState, ctx: RuleContext): GameState {
         val seat = seats.firstOrNull() ?: return state.popWith(Done, ctx)
+        if (state.investigator(seat).devoured && phase != Phase.UPKEEP) return state.replaceTop(copy(seats = seats.drop(1)))
         return state
             .copy(activeSeat = seat)
             .replaceTop(copy(seats = seats.drop(1)))
@@ -30,6 +32,8 @@ data class SeatOrderFrame(
         Phase.SETUP -> SliderFrame(seat, free = true)
         Phase.UPKEEP -> UpkeepFrame(seat)
         Phase.MOVEMENT -> MovementFrame(seat)
+        Phase.ARKHAM_ENCOUNTERS -> ArkhamEncounterFrame(seat)
+        Phase.OTHER_WORLD_ENCOUNTERS -> OtherWorldEncounterFrame(seat)
         else -> error("no per-seat rules for $phase")
     }
 }
@@ -44,9 +48,9 @@ fun GameState.withPhaseFrames(): GameState {
     fun eachSeat() = SeatOrderFrame(phase, seatsInTurnOrder())
     val frames = when (phase) {
         Phase.SETUP -> listOf(MythosFrame(setup = true), eachSeat()) // bottom first
-        Phase.UPKEEP, Phase.MOVEMENT -> listOf(eachSeat())
+        Phase.UPKEEP, Phase.MOVEMENT, Phase.ARKHAM_ENCOUNTERS, Phase.OTHER_WORLD_ENCOUNTERS -> listOf(eachSeat())
         Phase.MYTHOS -> listOf(MythosFrame())
-        else -> emptyList()
+        Phase.FINAL_BATTLE, Phase.GAME_OVER -> emptyList()
     }
     return frames.fold(this) { s, frame -> s.push(frame) }
 }

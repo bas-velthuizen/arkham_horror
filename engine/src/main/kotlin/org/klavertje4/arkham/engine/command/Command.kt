@@ -1,6 +1,7 @@
 package org.klavertje4.arkham.engine.command
 
 import org.klavertje4.arkham.engine.model.AreaId
+import org.klavertje4.arkham.engine.model.InvestigatorId
 import org.klavertje4.arkham.engine.model.SliderPositions
 
 /**
@@ -53,3 +54,9 @@ data class ChooseInvestigator(override val seat: Int, val target: Int) : Command
 
 /** Pick nobody, where a [org.klavertje4.arkham.engine.prompt.ChooseInvestigatorPrompt] allows it (`mayDecline`). */
 data class ChooseNoInvestigator(override val seat: Int) : Command
+
+/** Pick the option at [option] (0-based) offered by a [org.klavertje4.arkham.engine.prompt.ChooseOptionPrompt]. */
+data class ChooseOption(override val seat: Int, val option: Int) : Command
+
+/** Replace a devoured investigator with [investigator], offered by a [org.klavertje4.arkham.engine.prompt.ChooseNewInvestigatorPrompt]. */
+data class ChooseNewInvestigator(override val seat: Int, val investigator: InvestigatorId) : Command

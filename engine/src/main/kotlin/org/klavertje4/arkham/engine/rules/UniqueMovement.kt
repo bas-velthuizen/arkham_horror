@@ -1,8 +1,8 @@
 package org.klavertje4.arkham.engine.rules
 
+import org.klavertje4.arkham.engine.content.Amounts
 import org.klavertje4.arkham.engine.content.AreaKind
 import org.klavertje4.arkham.engine.event.MonsterDieRolled
-import org.klavertje4.arkham.engine.event.StaminaLost
 import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.GameState
 import org.klavertje4.arkham.engine.model.MonsterId
@@ -26,18 +26,16 @@ object UniqueMovement {
 
     /**
      * Instead of moving, roll a die: on 4–6 every investigator in Arkham loses
-     * 1 Stamina. (Falling unconscious arrives with step 6.)
+     * 1 Stamina, which may knock them unconscious.
      */
     private fun chthonian(state: GameState, marker: MonsterMarkerId, ctx: RuleContext): MonsterMove {
         val (die, rng) = state.rng.rollDie()
         ctx.emit(MonsterDieRolled(marker, die))
         var s = state.copy(rng = rng)
         if (die >= 4) {
-            for (seat in s.investigators.indices) {
-                val investigator = s.investigator(seat)
-                if (!ctx.content.board.isArkham(investigator.position) || investigator.stamina == 0) continue
-                ctx.emit(StaminaLost(seat, 1, investigator.stamina - 1))
-                s = s.updateInvestigator(seat) { it.copy(stamina = it.stamina - 1) }
+            for (seat in s.seatsInPlay) {
+                if (!ctx.content.board.isArkham(s.investigator(seat).position)) continue
+                s = s.lose(seat, Amounts(stamina = 1), ctx).first
             }
         }
         return MonsterMove.Moved(s)
@@ -50,7 +48,7 @@ object UniqueMovement {
     private fun houndOfTindalos(state: GameState, marker: MonsterMarkerId, ctx: RuleContext): MonsterMove {
         val board = ctx.content.board
         val from = checkNotNull(state.board.monsters[marker])
-        val targets = state.investigators.map { it.position }
+        val targets = state.seatsInPlay.map { state.investigator(it).position }
             .filter { board.area(it).kind == AreaKind.LOCATION }
             .toSet()
         val distances = distancesFrom(from, state, ctx).filterKeys { it in targets }

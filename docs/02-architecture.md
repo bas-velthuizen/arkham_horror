@@ -173,6 +173,7 @@ engine/src/main/resources/content/base/
 ├── mythos.json           subset now; schema supports full deck
 ├── locations/*.json      9 neighborhood decks (subset now)
 ├── gate-encounters.json  (subset now)
+├── location-abilities.json  St. Mary's and Arkham Asylum (step 5)
 └── cards/*.json          common/unique/spell/skill/ally (subset now)
 ```
 
@@ -184,6 +185,12 @@ Card **effects** that can't be pure data (branching encounters, "a gate
 appears") are expressed as a small interpreted effect DSL, or — for the initial
 subset — registered Kotlin handlers keyed by card id. The DSL can come later; the
 handler map is enough for milestone 1.
+
+**Decision (step 5):** encounter cards and location abilities use a small
+**data vocabulary** of effects in JSON (see step 5 below), so transcribing the
+full decks later is pure data entry. Kotlin handlers keyed by card id remain the
+fallback for cards the vocabulary can't express; Mythos abilities stay handlers
+(`MythosAbilities`).
 
 ### 3.6 The resolution stack
 
@@ -291,12 +298,61 @@ can't both be set). Possessions arrive with the card decks.
   until step 8 implements the battle. `awaken` never returns: it throws
   `AncientOneAwoke` carrying the awakened state, which `Engine` catches around
   every frame call, so no rule can carry on after the Ancient One wakes.
-- **Deferred to step 6:** monsters interrupting investigator movement, and
-  the fate of an investigator a Chthonian drops to 0 Stamina.
+- **Deferred to step 6:** monsters interrupting investigator movement. (The
+  fate of an investigator a Chthonian drops to 0 Stamina arrived in step 5.)
 - **Content** (`monsters.json`, `gate-markers.json`, `ancient-ones.json`,
-  `mythos.json`) was transcribed from memory and is marked **unverified**
-  until checked against the physical components.
+  `mythos.json`) was first transcribed from memory and was **verified** against
+  the physical components on 2026-10-08. Rumors name the street of their
+  activity (`activityAt`) and have no clue location.
 - Test fixtures with an empty Mythos deck and discard pile skip the phase.
+
+**Encounters (step 5):**
+
+- **Decisions (confirmed):** effects are a data vocabulary plus Kotlin
+  handlers for odd cards; the card subset avoids items, spells, allies,
+  skills and monsters (they arrive with steps 6 and 11); the fates at 0 Sanity
+  or Stamina are implemented now; of the location abilities, only the healing
+  ones (St. Mary's Hospital, Arkham Asylum) are in; a devoured investigator is
+  replaced by their player.
+- **Effect vocabulary** (`content.Effect`, JSON tagged by `"type"`): `check`
+  (skill, modifier, difficulty, then `pass` / `fail` effects), `choose` (options
+  with an optional money/clue `cost`; only affordable ones are offered, a single
+  one is taken without asking), `gain` / `lose` (money, clues, Sanity, Stamina;
+  a `lose` happens all at once), `restore` (Sanity and/or Stamina to maximum),
+  `delayed`, `lostInTimeAndSpace`, `blessed`, `cursed` (the two cancel),
+  `returnToArkham` (Other World only), and `gateAppears` / `moveToStreet`
+  (Arkham only). The loader rejects an effect used where it can't work.
+- **Content.** `locations/<deck>.json` holds each neighborhood's cards, one
+  entry per location; `gate-encounters.json` the gate deck (a colour, entries
+  for named Other Worlds, and an "Other" entry); `location-abilities.json` the
+  abilities. Every Other World must match some gate card's colour. The step-5
+  cards are **unverified placeholders** shaped like base-set cards, to be
+  replaced by real cards that fit the vocabulary.
+- **Arkham Encounters** (`ArkhamEncounterFrame`): only investigators on a
+  location. An open gate draws them through to its first area (not delayed)
+  unless they hold an explored marker (then closing the gate is step 7). With
+  no gate, the neighborhood's deck is shuffled and a card drawn — so location
+  decks need no state — and its entry resolves in an `EffectFrame`. At a
+  location with an ability, a `ChooseOptionPrompt` offers the encounter first,
+  then the affordable ability options.
+- **Other World Encounters** (`OtherWorldEncounterFrame`): gate cards are
+  drawn from `GameState.gateDeck` (shuffled at setup) until one's colour
+  matches the world; every drawn card goes to the bottom. Its entry for the
+  world, or its "Other" entry, resolves in an `EffectFrame`. Returning to Arkham
+  (by movement or an encounter) is `ReturnToArkhamFrame`.
+- **Fates** (`InvestigatorRules.meetFate`), checked whenever Sanity or Stamina
+  is lost: both at 0 → **devoured**; otherwise outside Arkham → **lost in time
+  and space** (delayed, at least 1 of each); 0 Sanity → **insane** (Arkham
+  Asylum, 1 Sanity); 0 Stamina → **unconscious** (St. Mary's, 1 Stamina). Half
+  the clue tokens (rounded down) are discarded; items wait for the decks. A
+  fate, or a gate appearing on the investigator, ends the encounter.
+- **Devoured** investigators keep their seat but sit out (skipped by every
+  phase, ignored by monsters and gates) until the next Upkeep, where the player
+  picks a replacement from the investigators neither in play nor devoured
+  (`ChooseNewInvestigatorPrompt`): set up at home as at the start, placing
+  sliders freely. With none left the seat is out; if every seat is devoured
+  and none is left, the investigators **lose** (`endInDefeat`, which interrupts
+  like awakening).
 
 ---
 

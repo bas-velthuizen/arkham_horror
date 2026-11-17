@@ -15,7 +15,7 @@ import org.klavertje4.arkham.engine.content.DimensionSymbol
 import org.klavertje4.arkham.engine.event.Event
 import org.klavertje4.arkham.engine.event.MonsterDieRolled
 import org.klavertje4.arkham.engine.event.MonsterMoved
-import org.klavertje4.arkham.engine.event.StaminaLost
+import org.klavertje4.arkham.engine.event.ResourcesLost
 import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.BoardState
 import org.klavertje4.arkham.engine.model.GameState
@@ -199,7 +199,7 @@ class MonsterMovementTest {
             val die = events.filterIsInstance<MonsterDieRolled>().single().die
             val hit = die >= 4
             outcomes += hit
-            events.filterIsInstance<StaminaLost>() shouldContainExactly if (hit) listOf(StaminaLost(0, 1, 4)) else emptyList()
+            events.filterIsInstance<ResourcesLost>() shouldContainExactly if (hit) listOf(ResourcesLost(0, 0, 0, 0, 1)) else emptyList()
             state.investigator(0).stamina shouldBe if (hit) 4 else 5
             state.investigator(1).stamina shouldBe 5
             state.board.monsters[chthonian] shouldBe woods

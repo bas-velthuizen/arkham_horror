@@ -3,9 +3,12 @@ package org.klavertje4.arkham.engine.event
 import org.klavertje4.arkham.engine.model.AncientOneId
 import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.AwakenReason
+import org.klavertje4.arkham.engine.model.Blessing
 import org.klavertje4.arkham.engine.model.CheckKind
+import org.klavertje4.arkham.engine.model.GateCardId
 import org.klavertje4.arkham.engine.model.GateMarkerId
 import org.klavertje4.arkham.engine.model.InvestigatorId
+import org.klavertje4.arkham.engine.model.LocationCardId
 import org.klavertje4.arkham.engine.model.MonsterId
 import org.klavertje4.arkham.engine.model.MonsterMarkerId
 import org.klavertje4.arkham.engine.model.MythosCardId
@@ -129,8 +132,12 @@ data class GateOpened(val area: AreaId, val gate: GateMarkerId, val otherWorld: 
 /** Clue tokens on a location were discarded because a gate opened there. */
 data class CluesDiscarded(val area: AreaId, val count: Int) : Event
 
-/** An investigator was drawn through a gate opening on them, and is delayed. */
-data class DrawnThroughGate(val seat: Int, val from: AreaId, val to: AreaId) : Event
+/**
+ * An investigator was drawn through a gate to the Other World's first area:
+ * [delayed] when the gate opened on them, not when they entered an open gate
+ * in the Arkham Encounters phase.
+ */
+data class DrawnThroughGate(val seat: Int, val from: AreaId, val to: AreaId, val delayed: Boolean = true) : Event
 
 /** A gate opened where one already was: [monsters] monsters pour out of the open gates. */
 data class MonsterSurge(val area: AreaId, val monsters: Int) : Event
@@ -156,8 +163,54 @@ data class MonstersReturnedToCup(val markers: List<MonsterMarkerId>) : Event
 /** A unique monster rolled a die for its movement (the Chthonian). */
 data class MonsterDieRolled(val marker: MonsterMarkerId, val die: Int) : Event
 
-/** An investigator lost Stamina, down to [stamina]. */
-data class StaminaLost(val seat: Int, val amount: Int, val stamina: Int) : Event
+/** An investigator gained resources: the amounts actually gained (Sanity and Stamina stop at their maximum). */
+data class ResourcesGained(val seat: Int, val money: Int, val clues: Int, val sanity: Int, val stamina: Int) : Event
+
+/** An investigator lost resources: the amounts actually lost (nothing goes below zero). */
+data class ResourcesLost(val seat: Int, val money: Int, val clues: Int, val sanity: Int, val stamina: Int) : Event
+
+/** An investigator was delayed. */
+data class InvestigatorDelayed(val seat: Int) : Event
+
+/** An investigator became Blessed or Cursed, or lost both when the two met ([Blessing.NONE]). */
+data class BlessingChanged(val seat: Int, val blessing: Blessing) : Event
+
+/** What happens to an investigator whose Sanity or Stamina reaches zero. */
+enum class Fate {
+    /** 0 Sanity in Arkham: to Arkham Asylum with 1 Sanity. */
+    INSANE,
+
+    /** 0 Stamina in Arkham: to St. Mary's Hospital with 1 Stamina. */
+    UNCONSCIOUS,
+
+    /** 0 Sanity or Stamina outside Arkham: lost in time and space, delayed, with at least 1 of each. */
+    LOST_IN_TIME_AND_SPACE,
+
+    /** Both at 0 at once: out of play, every possession and clue discarded. */
+    DEVOURED,
+}
+
+/**
+ * An investigator met a [fate], discarding [cluesDiscarded] clue tokens (half,
+ * rounded down; all if devoured) and ending up in [to] (unchanged if devoured).
+ */
+data class InvestigatorFateMet(val seat: Int, val fate: Fate, val cluesDiscarded: Int, val to: AreaId) : Event
+
+/** An investigator at a location drew [card] from the neighborhood's deck (shuffled first). */
+data class LocationEncounterDrawn(val seat: Int, val location: AreaId, val card: LocationCardId) : Event
+
+/** An investigator used [location]'s special ability instead of an encounter, choosing [option]. */
+data class LocationAbilityUsed(val seat: Int, val location: AreaId, val option: String) : Event
+
+/**
+ * An investigator in an Other World drew [card] from the gate deck. Cards that
+ * don't [match] the world's encounter symbols go to the bottom and the next is
+ * drawn; the matching one is resolved, then goes to the bottom too.
+ */
+data class GateCardDrawn(val seat: Int, val card: GateCardId, val match: Boolean) : Event
+
+/** An investigator picked [option] in an encounter's choice. */
+data class OptionChosen(val seat: Int, val option: String) : Event
 
 /** A Headline's ability resolved; the card was discarded. */
 data class HeadlineResolved(val card: MythosCardId) : Event

@@ -5,6 +5,7 @@ import org.klavertje4.arkham.engine.event.CluesDiscarded
 import org.klavertje4.arkham.engine.event.CluesPickedUp
 import org.klavertje4.arkham.engine.event.DoomAdvanced
 import org.klavertje4.arkham.engine.event.DrawnThroughGate
+import org.klavertje4.arkham.engine.event.GameEnded
 import org.klavertje4.arkham.engine.event.GateOpened
 import org.klavertje4.arkham.engine.event.InvestigatorMoved
 import org.klavertje4.arkham.engine.event.LocationClosed
@@ -18,6 +19,7 @@ import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.AwakenReason
 import org.klavertje4.arkham.engine.model.GameState
 import org.klavertje4.arkham.engine.model.MonsterMarkerId
+import org.klavertje4.arkham.engine.model.Outcome
 import org.klavertje4.arkham.engine.model.Phase
 import org.klavertje4.arkham.engine.model.choice
 
@@ -32,10 +34,21 @@ import org.klavertje4.arkham.engine.model.choice
  */
 
 /**
- * Thrown by [awaken] to abandon whatever was resolving. `Engine` catches it
+ * Thrown to abandon whatever was resolving: the Ancient One awoke
+ * ([AncientOneAwoke]) or the game is over ([endInDefeat]). `Engine` catches it
  * around every frame call and continues from [state].
  */
-class AncientOneAwoke(val state: GameState) : RuntimeException(null, null, false, false)
+open class Interruption(val state: GameState) : RuntimeException(null, null, false, false)
+
+/** Thrown by [awaken]; see [Interruption]. */
+class AncientOneAwoke(state: GameState) : Interruption(state)
+
+/** The investigators lose: the game ends on the spot. Never returns; see [Interruption]. */
+fun GameState.endInDefeat(reason: String, ctx: RuleContext): Nothing {
+    val outcome = Outcome.Defeat(reason)
+    ctx.emit(GameEnded(outcome))
+    throw Interruption(copy(phase = Phase.GAME_OVER, outcome = outcome, stack = emptyList(), awaiting = null))
+}
 
 /**
  * The Ancient One awakens: the doom track fills, everything on the resolution

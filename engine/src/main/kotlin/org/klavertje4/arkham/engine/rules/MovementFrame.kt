@@ -1,19 +1,13 @@
 package org.klavertje4.arkham.engine.rules
 
 import org.klavertje4.arkham.engine.IllegalCommandException
-import org.klavertje4.arkham.engine.command.ChooseArea
 import org.klavertje4.arkham.engine.command.Command
 import org.klavertje4.arkham.engine.command.EndMovement
 import org.klavertje4.arkham.engine.command.MoveTo
 import org.klavertje4.arkham.engine.content.AreaKind
 import org.klavertje4.arkham.engine.event.DelayEnded
-import org.klavertje4.arkham.engine.event.ExploredMarkerTaken
 import org.klavertje4.arkham.engine.event.InvestigatorMoved
-import org.klavertje4.arkham.engine.event.LostInTimeAndSpace
-import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.GameState
-import org.klavertje4.arkham.engine.prompt.ChooseAreaPrompt
-import org.klavertje4.arkham.engine.prompt.ChooseAreaReason
 import org.klavertje4.arkham.engine.prompt.MovePrompt
 
 /**
@@ -27,9 +21,7 @@ import org.klavertje4.arkham.engine.prompt.MovePrompt
  *   loses the explored marker; closed locations can't be entered. Monsters
  *   interrupting movement (evade or fight) arrive with combat in step 6.
  * - **Other World area 1**: moves to area 2.
- * - **Other World area 2**: returns to a location with an open gate to that
- *   world (choosing if there are several) and takes an explored marker; with no
- *   such gate, is Lost in Time and Space (and delayed).
+ * - **Other World area 2**: returns to Arkham ([ReturnToArkhamFrame]).
  * - **Lost in Time and Space**: does nothing (returns in Upkeep).
  *
  * @property pointsLeft movement points remaining, or null until Arkham
@@ -68,12 +60,6 @@ data class MovementFrame(
                     .replaceTop(copy(pointsLeft = prompt.pointsLeft - 1))
             }
             cmd is EndMovement && prompt is MovePrompt -> endMovement(state.copy(awaiting = null), ctx)
-            cmd is ChooseArea && prompt is ChooseAreaPrompt -> {
-                if (cmd.area !in prompt.choices) {
-                    throw IllegalCommandException("cannot return to '${cmd.area.value}'")
-                }
-                returnTo(state.copy(awaiting = null), cmd.area, ctx)
-            }
             else -> throw IllegalCommandException("${cmd::class.simpleName} does not answer $prompt")
         }
     }
@@ -101,28 +87,6 @@ data class MovementFrame(
             ctx.emit(InvestigatorMoved(seat, position, world.area2))
             return state.updateInvestigator(seat) { it.copy(position = world.area2) }.popWith(Done, ctx)
         }
-
-        val gates = state.board.gates.filterValues { ctx.content.gateMarker(it).otherWorld == world.id }.keys
-        return when (gates.size) {
-            0 -> {
-                val lost = board.lostInTimeAndSpace
-                ctx.emit(InvestigatorMoved(seat, position, lost))
-                ctx.emit(LostInTimeAndSpace(seat))
-                state.updateInvestigator(seat) { it.copy(position = lost, delayed = true) }.popWith(Done, ctx)
-            }
-            1 -> returnTo(state, gates.single(), ctx)
-            else -> state.copy(
-                awaiting = ChooseAreaPrompt(seat, ChooseAreaReason.RETURN_FROM_OTHER_WORLD, gates),
-            )
-        }
-    }
-
-    private fun returnTo(state: GameState, location: AreaId, ctx: RuleContext): GameState {
-        val from = state.investigator(seat).position
-        ctx.emit(InvestigatorMoved(seat, from, location))
-        ctx.emit(ExploredMarkerTaken(seat, location))
-        return state
-            .updateInvestigator(seat) { it.copy(position = location, explored = true) }
-            .popWith(Done, ctx)
+        return state.replaceTop(ReturnToArkhamFrame(seat))
     }
 }

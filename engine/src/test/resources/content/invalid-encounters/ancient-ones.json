@@ -1,0 +1,20 @@
+{
+  "review": [
+    "UNVERIFIED: transcribed 2026-10-06 from memory, not from the Ancient One sheet. Only doomTrack is used by build-order step 4; the text fields matter from step 6/8 on and need checking first.",
+    "REVIEWED: 2026-10-08 from physical card"
+  ],
+  "ancientOnes": [
+    {
+      "id": "yig",
+      "name": "Yig",
+      "doomTrack": 10,
+      "combatRating": -3,
+      "maskMonsters": false,
+      "defenses": "None.",
+      "worshippers": "Yig's worshippers are disguised serpent people. Their bite is highly poisonous. Cultists have a combat rating of +0 and a combat damage of 4 Stamina.",
+      "power": "Yig's Anger: While Yig stirs in his slumber, he gains a doom token whenever a Cultist is defeated or an investigator is lost in time and space",
+      "startOfBattle": "Every investigator is Cursed. Any investigator that already has a Curse is devoured",
+      "attack": "Each investigator must pass a Speed (+1) check or lose 1 Sanity and 1 Stamina. This check's modifier decreases by 1 each turn."
+    }
+  ]
+}

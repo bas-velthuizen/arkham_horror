@@ -1,0 +1,73 @@
+{
+  "review": [
+    "UNVERIFIED PLACEHOLDERS (step 5, 2026-10-13): these entries are modelled on base-set location encounters but are NOT transcriptions of real cards. Replace each card with a real one from this neighborhood's deck whose effects fit the step-5 vocabulary (no items, spells, allies, skills or monsters).",
+    "Each card needs exactly one encounter per location of the neighborhood."
+  ],
+  "cards": [
+    {
+      "id": "southside-1",
+      "encounters": {
+        "historical-society": {
+          "text": "You find an old diary in the archives. Make a Lore (+0) check. If you pass, gain 1 Clue token.",
+          "effects": [
+            {
+              "type": "check",
+              "skill": "LORE",
+              "modifier": 0,
+              "pass": [
+                {
+                  "type": "gain",
+                  "clues": 1
+                }
+              ]
+            }
+          ]
+        },
+        "mas-boarding-house": {
+          "text": "Ma serves a hearty breakfast. Gain 1 Sanity and 1 Stamina.",
+          "effects": [
+            {
+              "type": "gain",
+              "sanity": 1,
+              "stamina": 1
+            }
+          ]
+        },
+        "south-church": {
+          "text": "You pray with the congregation. Make a Luck (+0) check. If you pass, you are Blessed.",
+          "effects": [
+            {
+              "type": "check",
+              "skill": "LUCK",
+              "modifier": 0,
+              "pass": [
+                {
+                  "type": "blessed"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "southside-2",
+      "encounters": {
+        "historical-society": {
+          "text": "A gate and a monster appear!",
+          "effects": [
+            {
+              "type": "gateAppears"
+            }
+          ]
+        },
+        "mas-boarding-house": {
+          "text": "No encounter."
+        },
+        "south-church": {
+          "text": "No encounter."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "review": [
+    "UNVERIFIED PLACEHOLDERS (step 5, 2026-10-13): these entries are modelled on base-set location encounters but are NOT transcriptions of real cards. Replace each card with a real one from this neighborhood's deck whose effects fit the step-5 vocabulary (no items, spells, allies, skills or monsters).",
+    "Each card needs exactly one encounter per location of the neighborhood."
+  ],
+  "cards": [
+    {
+      "id": "downtown-1",
+      "encounters": {
+        "arkham-asylum": {
+          "text": "A patient whispers secrets to you. Make a Lore (-1) check. If you pass, gain 2 Clue tokens. If you fail, lose 1 Sanity.",
+          "effects": [
+            {
+              "type": "check",
+              "skill": "LORE",
+              "modifier": -1,
+              "pass": [
+                {
+                  "type": "gain",
+                  "clues": 2
+                }
+              ],
+              "fail": [
+                {
+                  "type": "lose",
+                  "sanity": 1
+                }
+              ]
+            }
+          ]
+        },
+        "bank-of-arkham": {
+          "text": "No encounter."
+        },
+        "independence-square": {
+          "text": "A gate and a monster appear!",
+          "effects": [
+            {
+              "type": "gateAppears"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "downtown-2",
+      "encounters": {
+        "arkham-asylum": {
+          "text": "No encounter."
+        },
+        "bank-of-arkham": {
+          "text": "You win a small prize in the bank's raffle. Make a Luck (-1) check. If you pass, gain $3.",
+          "effects": [
+            {
+              "type": "check",
+              "skill": "LUCK",
+              "modifier": -1,
+              "pass": [
+                {
+                  "type": "gain",
+                  "money": 3
+                }
+              ]
+            }
+          ]
+        },
+        "independence-square": {
+          "text": "An old woman mutters a curse as you pass. Make a Luck (-1) check. If you fail, you are Cursed.",
+          "effects": [
+            {
+              "type": "check",
+              "skill": "LUCK",
+              "modifier": -1,
+              "fail": [
+                {
+                  "type": "cursed"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

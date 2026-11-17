@@ -7,11 +7,12 @@ import org.klavertje4.arkham.engine.rules.Frame
  * The complete state of one game, as an immutable value. Reducers produce a new
  * state with [copy].
  *
- * Through build-order step 4 (`docs/02-architecture.md` §7) it holds the
+ * Through build-order step 5 (`docs/02-architecture.md` §7) it holds the
  * turn/phase loop, the RNG, the resolution stack, investigators, the board
  * (clues, gates, monsters, elder signs, closed locations), the doom and terror
- * tracks, the monster cup, the gate-marker stack and the Mythos deck. Step 5
- * adds the other `decks` (location / gate / item / spell / …).
+ * tracks, the monster cup, the gate-marker stack, the Mythos deck and the gate
+ * deck. Location decks need no state: each is shuffled before every draw. The
+ * investigator card decks (items, spells, …) arrive in later steps.
  *
  * See §3.1 of the architecture doc for the target shape.
  *
@@ -33,6 +34,10 @@ import org.klavertje4.arkham.engine.rules.Frame
  *                         order carries no information
  * @property gateStack     face-down gate markers, top first; order hidden
  * @property mythos        the Mythos deck and the cards in play
+ * @property gateDeck      the gate-encounter deck, top first; order hidden.
+ *                         Drawn cards go to the bottom.
+ * @property devoured      investigators devoured this game, who can't be
+ *                         chosen as replacements
  * @property stack         the resolution stack, top = last; while non-empty the
  *                         top [Frame] drives the engine (see [Frame])
  * @property awaiting      the input the engine is blocked on, or null if it can
@@ -56,6 +61,8 @@ data class GameState(
     val monsterCup: List<MonsterMarkerId> = emptyList(),
     val gateStack: List<GateMarkerId> = emptyList(),
     val mythos: MythosState = MythosState(),
+    val gateDeck: List<GateCardId> = emptyList(),
+    val devoured: Set<InvestigatorId> = emptySet(),
     val stack: List<Frame>,
     val awaiting: PendingPrompt?,
     val outcome: Outcome?,
@@ -95,8 +102,11 @@ data class GameState(
     fun updateInvestigator(seat: Int, update: (InvestigatorState) -> InvestigatorState): GameState =
         copy(investigators = investigators.toMutableList().also { it[seat] = update(it[seat]) })
 
-    /** Seats of the investigators in [area], in seat order. */
-    fun seatsAt(area: AreaId): List<Int> = investigators.indices.filter { investigators[it].position == area }
+    /** Seats of the investigators still in play (not devoured), in seat order. */
+    val seatsInPlay: List<Int> get() = investigators.indices.filterNot { investigators[it].devoured }
+
+    /** Seats of the investigators in play in [area], in seat order. */
+    fun seatsAt(area: AreaId): List<Int> = seatsInPlay.filter { investigators[it].position == area }
 
     companion object {
         const val MAX_TERROR = 10

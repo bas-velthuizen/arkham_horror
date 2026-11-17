@@ -1,0 +1,143 @@
+{
+  "version": "base@0.1",
+
+  "review": [
+    "Verified 2026-10-02 against a photo of the physical board: location names and neighborhoods, stability diamonds (11 unstable), street connections, black/white monster-movement arrows, and Other World encounter colours all match.",
+    "Every location's arrow to its street is two-tone (black and white). Three street connections carry no arrows: downtown-merchant district, merchant district-rivertown, miskatonic university-french hill.",
+    "Other World area1<->area2 adjacency and the 'return to Arkham from area 2' rule are handled in code, not as edges.",
+    "closesAtTerror (General Store 3, Curiositie Shoppe 6, Ye Olde Magick Shoppe 9) is from the rulebook's terror track, not the board."
+  ],
+
+  "cityLimits": [
+    { "id": "sky", "name": "The Sky", "kind": "SKY" },
+    { "id": "outskirts", "name": "The Outskirts", "kind": "OUTSKIRTS" },
+    { "id": "lost-in-time-and-space", "name": "Lost in Time and Space", "kind": "LOST_IN_TIME_AND_SPACE" }
+  ],
+
+  "neighborhoods": [
+    {
+      "id": "northside",
+      "name": "Northside",
+      "locationDeckId": "northside",
+      "street": { "id": "northside-street", "name": "Northside" },
+      "locations": [
+        { "id": "curiositie-shoppe", "name": "Curiositie Shoppe", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"], "closesAtTerror": 6 },
+        { "id": "newspaper", "name": "Newspaper", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "train-station", "name": "Train Station", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] }
+      ]
+    },
+    {
+      "id": "downtown",
+      "name": "Downtown",
+      "locationDeckId": "downtown",
+      "street": { "id": "downtown-street", "name": "Downtown" },
+      "locations": [
+        { "id": "arkham-asylum", "name": "Arkham Asylum", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "bank-of-arkham", "name": "Bank of Arkham", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "independence-square", "name": "Independence Square", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] }
+      ]
+    },
+    {
+      "id": "easttown",
+      "name": "Easttown",
+      "locationDeckId": "easttown",
+      "street": { "id": "easttown-street", "name": "Easttown" },
+      "locations": [
+        { "id": "hibbs-roadhouse", "name": "Hibb's Roadhouse", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "police-station", "name": "Police Station", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "velmas-diner", "name": "Velma's Diner", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] }
+      ]
+    },
+    {
+      "id": "rivertown",
+      "name": "Rivertown",
+      "locationDeckId": "rivertown",
+      "street": { "id": "rivertown-street", "name": "Rivertown" },
+      "locations": [
+        { "id": "black-cave", "name": "Black Cave", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "general-store", "name": "General Store", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"], "closesAtTerror": 3 },
+        { "id": "graveyard", "name": "Graveyard", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] }
+      ]
+    },
+    {
+      "id": "merchant-district",
+      "name": "Merchant District",
+      "locationDeckId": "merchant-district",
+      "street": { "id": "merchant-district-street", "name": "Merchant District" },
+      "locations": [
+        { "id": "river-docks", "name": "River Docks", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "the-unnamable", "name": "The Unnamable", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "unvisited-isle", "name": "Unvisited Isle", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] }
+      ]
+    },
+    {
+      "id": "miskatonic-university",
+      "name": "Miskatonic University",
+      "locationDeckId": "miskatonic-university",
+      "street": { "id": "miskatonic-university-street", "name": "Miskatonic University" },
+      "locations": [
+        { "id": "administration-building", "name": "Administration Building", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "library", "name": "Library", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "science-building", "name": "Science Building", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] }
+      ]
+    },
+    {
+      "id": "french-hill",
+      "name": "French Hill",
+      "locationDeckId": "french-hill",
+      "street": { "id": "french-hill-street", "name": "French Hill" },
+      "locations": [
+        { "id": "silver-twilight-lodge", "name": "Silver Twilight Lodge", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "the-witch-house", "name": "The Witch House", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] }
+      ]
+    },
+    {
+      "id": "uptown",
+      "name": "Uptown",
+      "locationDeckId": "uptown",
+      "street": { "id": "uptown-street", "name": "Uptown" },
+      "locations": [
+        { "id": "st-marys-hospital", "name": "St. Mary's Hospital", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "woods", "name": "Woods", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "ye-olde-magick-shoppe", "name": "Ye Olde Magick Shoppe", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"], "closesAtTerror": 9 }
+      ]
+    },
+    {
+      "id": "southside",
+      "name": "Southside",
+      "locationDeckId": "southside",
+      "street": { "id": "southside-street", "name": "Southside" },
+      "locations": [
+        { "id": "historical-society", "name": "Historical Society", "stability": "UNSTABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "mas-boarding-house", "name": "Ma's Boarding House", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] },
+        { "id": "south-church", "name": "South Church", "stability": "STABLE", "arrowToStreet": ["BLACK", "WHITE"] }
+      ]
+    }
+  ],
+
+  "otherWorlds": [
+    { "id": "abyss", "name": "Abyss", "encounterSymbols": ["BLUE", "RED"] },
+    { "id": "another-dimension", "name": "Another Dimension", "encounterSymbols": ["BLUE", "GREEN", "RED", "YELLOW"] },
+    { "id": "city-of-the-great-race", "name": "City of the Great Race", "encounterSymbols": ["GREEN", "YELLOW"] },
+    { "id": "great-hall-of-celeano", "name": "Great Hall of Celeano", "encounterSymbols": ["BLUE", "GREEN"] },
+    { "id": "plateau-of-leng", "name": "Plateau of Leng", "encounterSymbols": ["GREEN", "RED"] },
+    { "id": "rlyeh", "name": "R'lyeh", "encounterSymbols": ["RED", "YELLOW"] },
+    { "id": "the-dreamlands", "name": "The Dreamlands", "encounterSymbols": ["BLUE", "GREEN", "RED", "YELLOW"] },
+    { "id": "yuggoth", "name": "Yuggoth", "encounterSymbols": ["BLUE", "YELLOW"] }
+  ],
+
+  "streetConnections": [
+    { "a": "northside-street", "b": "downtown-street", "arrowsFromA": ["WHITE"], "arrowsFromB": ["BLACK"] },
+    { "a": "northside-street", "b": "merchant-district-street", "arrowsFromA": ["BLACK"], "arrowsFromB": ["WHITE"] },
+    { "a": "merchant-district-street", "b": "rivertown-street", "arrowsFromA": [], "arrowsFromB": [] },
+    { "a": "merchant-district-street", "b": "miskatonic-university-street", "arrowsFromA": ["BLACK"], "arrowsFromB": ["WHITE"] },
+    { "a": "downtown-street", "b": "easttown-street", "arrowsFromA": ["WHITE"], "arrowsFromB": ["BLACK"] },
+    { "a": "downtown-street", "b": "merchant-district-street", "arrowsFromA": [], "arrowsFromB": [] },
+    { "a": "easttown-street", "b": "rivertown-street", "arrowsFromA": ["WHITE"], "arrowsFromB": ["BLACK"] },
+    { "a": "rivertown-street", "b": "french-hill-street", "arrowsFromA": ["WHITE"], "arrowsFromB": ["BLACK"] },
+    { "a": "miskatonic-university-street", "b": "french-hill-street", "arrowsFromA": [], "arrowsFromB": [] },
+    { "a": "miskatonic-university-street", "b": "uptown-street", "arrowsFromA": ["BLACK"], "arrowsFromB": ["WHITE"] },
+    { "a": "french-hill-street", "b": "southside-street", "arrowsFromA": ["WHITE"], "arrowsFromB": ["BLACK"] },
+    { "a": "uptown-street", "b": "southside-street", "arrowsFromA": ["BLACK"], "arrowsFromB": ["WHITE"] }
+  ]
+}

@@ -106,7 +106,7 @@ data class MonsterMovementFrame(
 
     private fun fly(state: GameState, marker: MonsterMarkerId, position: AreaId, ctx: RuleContext): MonsterMove {
         val board = ctx.content.board
-        val occupiedStreets = state.investigators.map { it.position }.filter { board.area(it).kind == AreaKind.STREET }.toSet()
+        val occupiedStreets = state.seatsInPlay.map { state.investigator(it).position }.filter { board.area(it).kind == AreaKind.STREET }.toSet()
         val candidates = if (position == board.sky) {
             occupiedStreets
         } else {

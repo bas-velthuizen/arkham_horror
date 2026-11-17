@@ -1,0 +1,40 @@
+{
+  "review": [
+    "Test set: one card missing the Curiositie Shoppe, with a misused, a misspelled and an empty effect, and a one-option choice."
+  ],
+  "cards": [
+    {
+      "id": "bad-1",
+      "encounters": {
+        "newspaper": {
+          "text": "bad",
+          "effects": [
+            {
+              "type": "returnToArkham"
+            },
+            {
+              "type": "check",
+              "skill": "COOKING"
+            }
+          ]
+        },
+        "train-station": {
+          "text": "bad",
+          "effects": [
+            {
+              "type": "lose"
+            },
+            {
+              "type": "choose",
+              "options": [
+                {
+                  "label": "Only"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

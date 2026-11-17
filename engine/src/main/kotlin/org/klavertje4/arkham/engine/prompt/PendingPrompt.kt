@@ -2,6 +2,7 @@ package org.klavertje4.arkham.engine.prompt
 
 import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.CheckKind
+import org.klavertje4.arkham.engine.model.InvestigatorId
 import org.klavertje4.arkham.engine.model.SliderPositions
 
 /**
@@ -135,4 +136,37 @@ data class ChooseInvestigatorPrompt(
     val reason: ChooseInvestigatorReason,
     val choices: Set<Int>,
     val mayDecline: Boolean,
+) : PendingPrompt
+
+/** Why a [ChooseOptionPrompt] was raised. */
+enum class ChooseOptionReason {
+    /** An encounter offers a choice ("you may pay $2 to …"). */
+    ENCOUNTER,
+
+    /** At a location with a special ability: have an encounter, or use the ability. */
+    ENCOUNTER_OR_LOCATION_ABILITY,
+}
+
+/**
+ * Pick one of [options] by index, answered by
+ * [org.klavertje4.arkham.engine.command.ChooseOption]. Only options the
+ * investigator can pay for are listed.
+ *
+ * @property options the labels to show, in order
+ */
+data class ChooseOptionPrompt(
+    override val seat: Int,
+    val reason: ChooseOptionReason,
+    val options: List<String>,
+) : PendingPrompt
+
+/**
+ * The player of a devoured investigator picks a new one, answered by
+ * [org.klavertje4.arkham.engine.command.ChooseNewInvestigator].
+ *
+ * @property choices the investigators neither in play nor devoured
+ */
+data class ChooseNewInvestigatorPrompt(
+    override val seat: Int,
+    val choices: List<InvestigatorId>,
 ) : PendingPrompt

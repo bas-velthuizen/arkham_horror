@@ -68,3 +68,11 @@ value class AbilityId(val value: String) {
         val SCIENCE = AbilityId("science")
     }
 }
+
+/** A location-encounter card (e.g. `"rivertown-1"`) in a neighborhood's deck. */
+@JvmInline
+value class LocationCardId(val value: String)
+
+/** A gate-encounter card (e.g. `"gate-blue-1"`) in the gate deck. */
+@JvmInline
+value class GateCardId(val value: String)

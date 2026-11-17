@@ -1,0 +1,95 @@
+{
+  "review": [
+    "UNVERIFIED PLACEHOLDERS (step 5, 2026-10-13): these entries are modelled on base-set location encounters but are NOT transcriptions of real cards. Replace each card with a real one from this neighborhood's deck whose effects fit the step-5 vocabulary (no items, spells, allies, skills or monsters).",
+    "Each card needs exactly one encounter per location of the neighborhood."
+  ],
+  "cards": [
+    {
+      "id": "northside-1",
+      "encounters": {
+        "curiositie-shoppe": {
+          "text": "The shopkeeper shows you an old map of the tunnels under Arkham. You may pay $2 for it to gain 1 Clue token.",
+          "effects": [
+            {
+              "type": "choose",
+              "options": [
+                {
+                  "label": "Pay $2 for the map",
+                  "cost": {
+                    "money": 2
+                  },
+                  "effects": [
+                    {
+                      "type": "gain",
+                      "clues": 1
+                    }
+                  ]
+                },
+                {
+                  "label": "Decline"
+                }
+              ]
+            }
+          ]
+        },
+        "newspaper": {
+          "text": "The editor pays you for your story. Gain $2.",
+          "effects": [
+            {
+              "type": "gain",
+              "money": 2
+            }
+          ]
+        },
+        "train-station": {
+          "text": "A traveller tells a disturbing tale. Make a Will (+0) check. If you fail, lose 1 Sanity.",
+          "effects": [
+            {
+              "type": "check",
+              "skill": "WILL",
+              "modifier": 0,
+              "fail": [
+                {
+                  "type": "lose",
+                  "sanity": 1
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "northside-2",
+      "encounters": {
+        "curiositie-shoppe": {
+          "text": "No encounter."
+        },
+        "newspaper": {
+          "text": "Searching the archives, you find a lead. Make a Luck (-1) check. If you pass, gain 1 Clue token.",
+          "effects": [
+            {
+              "type": "check",
+              "skill": "LUCK",
+              "modifier": -1,
+              "pass": [
+                {
+                  "type": "gain",
+                  "clues": 1
+                }
+              ]
+            }
+          ]
+        },
+        "train-station": {
+          "text": "You doze off on a bench and miss your connection. You are delayed.",
+          "effects": [
+            {
+              "type": "delayed"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

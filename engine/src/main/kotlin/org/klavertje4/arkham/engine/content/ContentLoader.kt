@@ -4,10 +4,13 @@ import kotlinx.serialization.json.Json
 import org.klavertje4.arkham.engine.content.dto.AncientOneJson
 import org.klavertje4.arkham.engine.content.dto.AncientOnesJson
 import org.klavertje4.arkham.engine.content.dto.BoardJson
+import org.klavertje4.arkham.engine.content.dto.GateEncountersJson
 import org.klavertje4.arkham.engine.content.dto.GateMarkerJson
 import org.klavertje4.arkham.engine.content.dto.GateMarkersJson
 import org.klavertje4.arkham.engine.content.dto.InvestigatorJson
 import org.klavertje4.arkham.engine.content.dto.InvestigatorsJson
+import org.klavertje4.arkham.engine.content.dto.LocationAbilitiesJson
+import org.klavertje4.arkham.engine.content.dto.LocationDeckJson
 import org.klavertje4.arkham.engine.content.dto.MonsterJson
 import org.klavertje4.arkham.engine.content.dto.MonstersJson
 import org.klavertje4.arkham.engine.content.dto.MythosCardJson
@@ -42,9 +45,10 @@ class ContentValidationException(
  * referential integrity along the way.
  *
  * Loads the [Board], the investigator sheets, the monsters, the gate markers,
- * the Ancient Ones and the Mythos deck; the other card decks are added here in
- * later build steps. The board is validated first, because everything else
- * refers to it.
+ * the Ancient Ones, the Mythos deck, the location decks (`locations/<deck>.json`),
+ * the gate deck and the location abilities; the investigator card decks are
+ * added here in later build steps. The board is validated first, because
+ * everything else refers to it.
  */
 object ContentLoader {
 
@@ -72,11 +76,33 @@ object ContentLoader {
         val mythosCards = readJson(setId, "mythos.json") { json.decodeFromString(MythosJson.serializer(), it) }
             .cards.mapNotNull { buildMythosCard(it, board, errors) }
 
+        val encounters = EncounterLoader(board, errors)
+        val locationDecks = board.neighborhoods.associate { neighborhood ->
+            val deck = readJson(setId, "locations/${neighborhood.locationDeckId}.json") {
+                json.decodeFromString(LocationDeckJson.serializer(), it)
+            }
+            if (deck.cards.isEmpty()) errors += "location deck '${neighborhood.locationDeckId}' has no cards"
+            neighborhood.id to deck.cards.map { encounters.locationCard(neighborhood, it) }
+        }
+        val gateCards = readJson(setId, "gate-encounters.json") { json.decodeFromString(GateEncountersJson.serializer(), it) }
+            .cards.mapNotNull { encounters.gateCard(it) }
+        val locationAbilities = readJson(setId, "location-abilities.json") {
+            json.decodeFromString(LocationAbilitiesJson.serializer(), it)
+        }.abilities.map { encounters.locationAbility(it) }
+
         reportDuplicates("investigator", investigators.map { it.id.value }, errors)
         reportDuplicates("monster", monsters.map { it.id.value }, errors)
         reportDuplicates("gate marker", gateMarkers.map { it.id.value }, errors)
         reportDuplicates("Ancient One", ancientOnes.map { it.id.value }, errors)
         reportDuplicates("Mythos card", mythosCards.map { it.id.value }, errors)
+        reportDuplicates("location card", locationDecks.values.flatten().map { it.id.value }, errors)
+        reportDuplicates("gate card", gateCards.map { it.id.value }, errors)
+        reportDuplicates("location ability for", locationAbilities.map { it.location.value }, errors)
+        for (world in board.otherWorlds) {
+            if (gateCards.none { it.color in world.encounterSymbols }) {
+                errors += "no gate card matches Other World '${world.id.value}'"
+            }
+        }
         if (monsters.isEmpty()) errors += "no monsters"
         if (gateMarkers.isEmpty()) errors += "no gate markers"
         if (ancientOnes.isEmpty()) errors += "no Ancient Ones"
@@ -90,6 +116,9 @@ object ContentLoader {
             gateMarkers = gateMarkers.associateBy { it.id },
             ancientOnes = ancientOnes.associateBy { it.id },
             mythosCards = mythosCards.associateBy { it.id },
+            locationDecks = locationDecks,
+            gateCards = gateCards.associateBy { it.id },
+            locationAbilities = locationAbilities.associateBy { it.location },
         )
     }
 

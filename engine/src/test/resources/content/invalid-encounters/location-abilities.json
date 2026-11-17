@@ -1,0 +1,20 @@
+{
+  "review": [
+    "Test set: an ability on a street, with an option that costs Sanity."
+  ],
+  "abilities": [
+    {
+      "location": "northside-street",
+      "name": "Bad",
+      "text": "bad",
+      "options": [
+        {
+          "label": "Pay Sanity",
+          "cost": {
+            "sanity": 1
+          }
+        }
+      ]
+    }
+  ]
+}

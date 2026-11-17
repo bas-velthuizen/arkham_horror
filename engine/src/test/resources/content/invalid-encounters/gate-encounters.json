@@ -1,0 +1,24 @@
+{
+  "review": [
+    "Test set: only a blue card, with an unknown Other World and an Arkham-only effect."
+  ],
+  "cards": [
+    {
+      "id": "bad-gate",
+      "color": "BLUE",
+      "encounters": {
+        "atlantis": {
+          "text": "bad"
+        }
+      },
+      "other": {
+        "text": "bad",
+        "effects": [
+          {
+            "type": "gateAppears"
+          }
+        ]
+      }
+    }
+  ]
+}

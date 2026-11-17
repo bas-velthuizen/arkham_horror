@@ -18,6 +18,8 @@ package org.klavertje4.arkham.engine.model
  * @property ability   the sheet's special ability, which some rules check for
  * @property clues     clue tokens held; each can be spent on a check for an extra die
  * @property blessing  Blessed / Cursed status, which shifts the success threshold
+ * @property devoured  out of play: takes no further part until replaced by a
+ *                     new investigator (once content has spare investigators)
  */
 data class InvestigatorState(
     val id: InvestigatorId,
@@ -35,6 +37,7 @@ data class InvestigatorState(
     val delayed: Boolean = false,
     val explored: Boolean = false,
     val ability: AbilityId? = null,
+    val devoured: Boolean = false,
 ) {
     init {
         require(focus >= 0) { "focus cannot be negative, was $focus" }

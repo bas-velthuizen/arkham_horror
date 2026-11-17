@@ -123,9 +123,10 @@ class MovementTest {
 
     @Test
     fun `a delayed investigator stands up instead of moving`() {
-        val (state, events) = movement(investigator(position = trainStation).copy(delayed = true))
+        // in a street, so no Arkham encounter follows
+        val (state, events) = movement(investigator(position = northside).copy(delayed = true))
         state.investigator(0).delayed shouldBe false
-        state.investigator(0).position shouldBe trainStation
+        state.investigator(0).position shouldBe northside
         events.filterIsInstance<DelayEnded>() shouldContainExactly listOf(DelayEnded(0))
         state.movementIsOver()
     }

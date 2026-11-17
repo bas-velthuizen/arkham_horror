@@ -1,0 +1,81 @@
+{
+  "review": [
+    "UNVERIFIED PLACEHOLDERS (step 5, 2026-10-13): these entries are modelled on base-set location encounters but are NOT transcriptions of real cards. Replace each card with a real one from this neighborhood's deck whose effects fit the step-5 vocabulary (no items, spells, allies, skills or monsters).",
+    "Each card needs exactly one encounter per location of the neighborhood."
+  ],
+  "cards": [
+    {
+      "id": "merchant-district-1",
+      "encounters": {
+        "river-docks": {
+          "text": "You help haul in a catch. Gain $2.",
+          "effects": [
+            {
+              "type": "gain",
+              "money": 2
+            }
+          ]
+        },
+        "the-unnamable": {
+          "text": "A gate and a monster appear!",
+          "effects": [
+            {
+              "type": "gateAppears"
+            }
+          ]
+        },
+        "unvisited-isle": {
+          "text": "Strange lights over the water unsettle you. Make a Will (-1) check. If you fail, lose 2 Sanity.",
+          "effects": [
+            {
+              "type": "check",
+              "skill": "WILL",
+              "modifier": -1,
+              "fail": [
+                {
+                  "type": "lose",
+                  "sanity": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "merchant-district-2",
+      "encounters": {
+        "river-docks": {
+          "text": "No encounter."
+        },
+        "the-unnamable": {
+          "text": "Something in the attic is watching you. Make a Will (-1) check. If you fail, lose 1 Sanity and flee to the street.",
+          "effects": [
+            {
+              "type": "check",
+              "skill": "WILL",
+              "modifier": -1,
+              "fail": [
+                {
+                  "type": "lose",
+                  "sanity": 1
+                },
+                {
+                  "type": "moveToStreet"
+                }
+              ]
+            }
+          ]
+        },
+        "unvisited-isle": {
+          "text": "A gate and a monster appear!",
+          "effects": [
+            {
+              "type": "gateAppears"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
