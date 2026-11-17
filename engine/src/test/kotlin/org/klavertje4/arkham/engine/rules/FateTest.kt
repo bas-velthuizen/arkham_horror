@@ -28,6 +28,7 @@ import org.klavertje4.arkham.engine.event.LocationEncounterDrawn
 import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.GameState
 import org.klavertje4.arkham.engine.model.InvestigatorState
+import org.klavertje4.arkham.engine.model.MonsterMarkerId
 import org.klavertje4.arkham.engine.model.Outcome
 import org.klavertje4.arkham.engine.model.Phase
 import org.klavertje4.arkham.engine.model.SliderPositions
@@ -104,14 +105,16 @@ class FateTest {
 
     @Test
     fun `in the next Upkeep the player picks a new investigator, set up at home, who places sliders freely`() {
-        val doomed = investigator(position = newspaper).copy(sanity = 1, stamina = 1)
+        val trophy = MonsterMarkerId("cultist-1")
+        val doomed = investigator(position = newspaper).copy(sanity = 1, stamina = 1, monsterTrophies = listOf(trophy))
         val (state, _) = encounters(doomed, effects = listOf(lose(sanity = 1, stamina = 1)))
         state.phase shouldBe Phase.UPKEEP
         state.awaiting shouldBe ChooseNewInvestigatorPrompt(0, listOf(JOE, KATE))
 
         val (after, events) = state.play(ChooseNewInvestigator(0, JOE))
         val joe = TestGames.content.investigator(JOE)
-        after.investigator(0) shouldBe startingState(joe)
+        // trophies are the one thing a devoured investigator's player keeps
+        after.investigator(0) shouldBe startingState(joe).copy(monsterTrophies = listOf(trophy))
         after.awaiting shouldBe SliderPrompt(0, SliderPositions(0, 0, 0), maxStops = null)
         events shouldContainExactly listOf(InvestigatorSetUp(0, JOE, joe.home, joe.money, joe.clues))
     }

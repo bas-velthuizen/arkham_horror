@@ -18,7 +18,8 @@ import org.klavertje4.arkham.engine.prompt.ChooseOptionReason
 
 /**
  * One investigator's Arkham Encounter (`docs/01-rules-and-entities.md` §3,
- * Phase III). Only an investigator on a location has one:
+ * Phase III). Only an investigator on a location has one, and not after
+ * meeting a fate this turn:
  *
  * - **open gate, no explored marker**: drawn through to the Other World's first
  *   area (not delayed);
@@ -34,7 +35,9 @@ data class ArkhamEncounterFrame(val seat: Int) : Frame {
 
     override fun step(state: GameState, ctx: RuleContext): GameState {
         val location = state.investigator(seat).position
-        if (ctx.content.board.area(location).kind != AreaKind.LOCATION) return state.popWith(Done, ctx)
+        if (state.investigator(seat).fateThisTurn || ctx.content.board.area(location).kind != AreaKind.LOCATION) {
+            return state.popWith(Done, ctx)
+        }
         val gate = state.board.gates[location]
         if (gate != null) {
             return if (state.investigator(seat).explored) state.popWith(Done, ctx) else drawThrough(state, location, gate, ctx)

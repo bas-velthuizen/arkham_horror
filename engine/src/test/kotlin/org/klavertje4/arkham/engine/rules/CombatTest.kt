@@ -20,6 +20,7 @@ import org.klavertje4.arkham.engine.event.Event
 import org.klavertje4.arkham.engine.event.Fate
 import org.klavertje4.arkham.engine.event.InvestigatorFateMet
 import org.klavertje4.arkham.engine.event.InvestigatorMoved
+import org.klavertje4.arkham.engine.event.LocationEncounterDrawn
 import org.klavertje4.arkham.engine.event.MonsterDefeated
 import org.klavertje4.arkham.engine.event.MonsterEvaded
 import org.klavertje4.arkham.engine.model.AreaId
@@ -60,10 +61,12 @@ class CombatTest {
         fight: Int = certain,
         will: Int = certain,
         stamina: Int = 5,
+        sanity: Int = 5,
     ): GameState {
         val investigator = investigator(skill = 3, position = northside).copy(
             sheet = SkillSheet(flatTrack(3, sneak), flatTrack(fight, will), flatTrack(3)),
             stamina = stamina,
+            sanity = sanity,
         )
         val start = TestGames.state(investigators = listOf(investigator), phase = Phase.UPKEEP, board = BoardState(monsters = monsters))
         return engine.run(start, mutableListOf())
@@ -174,5 +177,62 @@ class CombatTest {
         events.filterIsInstance<InvestigatorFateMet>().single().fate shouldBe Fate.UNCONSCIOUS
         after.investigator(0).position shouldBe ST_MARYS_HOSPITAL
         after.board.monsters shouldBe mapOf(zombie to northside)
+    }
+
+    @Test
+    fun `after meeting a fate the investigator has no Arkham encounter that turn`() {
+        val inCombat = movement(mapOf(zombie to northside), fight = hopeless, stamina = 2).play(EndMovement(0)).first.play(Fight(0)).first
+        val (after, events) = inCombat.play(Fight(0))
+        after.investigator(0).position shouldBe ST_MARYS_HOSPITAL // a location, so an encounter would be due
+        events.filterIsInstance<LocationEncounterDrawn>() shouldBe emptyList()
+        after.movementIsOver()
+        after.investigator(0).fateThisTurn shouldBe false // cleared by the next Upkeep
+    }
+
+    @Test
+    fun `a fatal failed evade skips combat`() {
+        val state = movement(mapOf(cultist to northside), sneak = hopeless, stamina = 1).play(MoveTo(0, trainStation)).first
+        val (after, events) = state.play(Evade(0))
+        events.filterIsInstance<CombatStarted>() shouldBe emptyList()
+        events.filterIsInstance<InvestigatorFateMet>().single().fate shouldBe Fate.UNCONSCIOUS
+        after.investigator(0).position shouldBe ST_MARYS_HOSPITAL
+        after.movementIsOver()
+    }
+
+    @Test
+    fun `a failed Horror check can be fatal`() {
+        val ending = movement(mapOf(zombie to northside), will = hopeless, sanity = 1).play(EndMovement(0)).first
+        val (after, events) = ending.play(Fight(0))
+        events.filterIsInstance<InvestigatorFateMet>().single().fate shouldBe Fate.INSANE
+        events.filterIsInstance<CombatStarted>().size shouldBe 1
+        after.investigator(0).position shouldBe ARKHAM_ASYLUM
+        after.board.monsters shouldBe mapOf(zombie to northside)
+        after.movementIsOver()
+    }
+
+    @Test
+    fun `a failed flee costs combat damage and combat goes on`() {
+        val inCombat = movement(mapOf(cultist to northside), sneak = hopeless).play(EndMovement(0)).first.play(Fight(0)).first
+        val (after, events) = inCombat.play(Evade(0))
+        events.checks() shouldContainExactly listOf(CheckKind.EVADE to false)
+        after.investigator(0).stamina shouldBe 4
+        after.prompt() shouldBe FightOrEvadePrompt(0, cultist, inCombat = true, canFlee = true)
+    }
+
+    @Test
+    fun `the next monster is met after a combat`() {
+        val ending = movement(mapOf(cultist to northside, cultist2 to northside)).play(EndMovement(0)).first
+        val after = ending.play(Fight(0)).first.play(Fight(0)).first
+        after.investigator(0).monsterTrophies shouldContainExactly listOf(cultist)
+        after.prompt() shouldBe FightOrEvadePrompt(0, cultist2, inCombat = false, canFlee = true)
+    }
+
+    @Test
+    fun `Overwhelming can knock the investigator out after the monster is defeated`() {
+        val (after, events) = movement(mapOf(dhole to northside), stamina = 1).play(EndMovement(0)).first.play(Fight(0)).first.play(Fight(0))
+        events.filterIsInstance<InvestigatorFateMet>().single().fate shouldBe Fate.UNCONSCIOUS
+        after.investigator(0).monsterTrophies shouldContainExactly listOf(dhole)
+        after.board.monsters shouldBe emptyMap()
+        after.movementIsOver()
     }
 }

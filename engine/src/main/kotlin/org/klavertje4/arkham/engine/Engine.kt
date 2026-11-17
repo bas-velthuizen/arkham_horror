@@ -178,7 +178,12 @@ class Engine(val content: Content) {
             }
             else -> error("cannot advance from ${state.phase} yet")
         }
-        return entered.withPhaseFrames()
+        val fresh = if (entered.phase == Phase.UPKEEP) {
+            entered.copy(investigators = entered.investigators.map { it.copy(fateThisTurn = false) })
+        } else {
+            entered
+        }
+        return fresh.withPhaseFrames()
     }
 
     /**

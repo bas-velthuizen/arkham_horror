@@ -119,7 +119,7 @@ fun GameState.meetFate(seat: Int, ctx: RuleContext): Pair<GameState, Fate?> {
     }
     ctx.emit(InvestigatorFateMet(seat, fate, discarded, to))
     val after = updateInvestigator(seat) {
-        val kept = it.copy(clues = it.clues - discarded, position = to, explored = false)
+        val kept = it.copy(clues = it.clues - discarded, position = to, explored = false, fateThisTurn = true)
         when (fate) {
             Fate.DEVOURED -> kept.copy(devoured = true, money = 0, delayed = false, blessing = Blessing.NONE)
             Fate.LOST_IN_TIME_AND_SPACE -> kept.copy(sanity = max(1, it.sanity), stamina = max(1, it.stamina), delayed = true)

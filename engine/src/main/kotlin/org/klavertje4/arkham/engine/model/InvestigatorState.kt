@@ -15,6 +15,8 @@ package org.klavertje4.arkham.engine.model
  * @property delayed   skips their next movement (then stands back up)
  * @property explored  holds an explored marker: has returned from the Other
  *                     World whose gate is at [position]. Lost on leaving.
+ * @property fateThisTurn met a fate (insane, unconscious, …) this turn: has no
+ *                     Arkham encounter. Cleared when the next Upkeep begins.
  * @property ability   the sheet's special ability, which some rules check for
  * @property clues     clue tokens held; each can be spent on a check for an extra die
  * @property blessing  Blessed / Cursed status, which shifts the success threshold
@@ -37,6 +39,7 @@ data class InvestigatorState(
     val position: AreaId,
     val delayed: Boolean = false,
     val explored: Boolean = false,
+    val fateThisTurn: Boolean = false,
     val ability: AbilityId? = null,
     val monsterTrophies: List<MonsterMarkerId> = emptyList(),
     val devoured: Boolean = false,
