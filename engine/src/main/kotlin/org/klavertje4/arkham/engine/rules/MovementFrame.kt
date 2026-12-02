@@ -14,7 +14,8 @@ import org.klavertje4.arkham.engine.prompt.MovePrompt
 /**
  * One investigator's Movement (`docs/01-rules-and-entities.md` §3, Phase II).
  *
- * - **Delayed**: stands back up instead of moving.
+ * - **Delayed**: stands back up instead of moving, but still evades or fights
+ *   each monster in their area.
  * - **Arkham**: gets movement points equal to Speed (1 less under Icy
  *   Conditions) and moves **one step at a
  *   time** ([MoveTo], 1 point each) until they [EndMovement] or run out of
@@ -42,7 +43,13 @@ data class MovementFrame(
         val investigator = state.investigator(seat)
         if (investigator.delayed) {
             ctx.emit(DelayEnded(seat))
-            return state.updateInvestigator(seat) { it.copy(delayed = false) }.popWith(Done, ctx)
+            val up = state.updateInvestigator(seat) { it.copy(delayed = false) }
+            // No movement, so no clues; but monsters where they stand are still met.
+            return if (up.board.monstersIn(investigator.position).isEmpty()) {
+                up.popWith(Done, ctx)
+            } else {
+                up.replaceTop(MeetMonstersFrame(seat, investigator.position))
+            }
         }
         val area = ctx.content.board.area(investigator.position)
         return when (area.kind) {

@@ -62,11 +62,13 @@ class CombatTest {
         will: Int = certain,
         stamina: Int = 5,
         sanity: Int = 5,
+        delayed: Boolean = false,
     ): GameState {
         val investigator = investigator(skill = 3, position = northside).copy(
             sheet = SkillSheet(flatTrack(3, sneak), flatTrack(fight, will), flatTrack(3)),
             stamina = stamina,
             sanity = sanity,
+            delayed = delayed,
         )
         val start = TestGames.state(investigators = listOf(investigator), phase = Phase.UPKEEP, board = BoardState(monsters = monsters))
         return engine.run(start, mutableListOf())
@@ -91,6 +93,17 @@ class CombatTest {
         events.filterIsInstance<InvestigatorMoved>() shouldContainExactly listOf(InvestigatorMoved(0, northside, trainStation))
         after.awaiting.shouldBeInstanceOf<MovePrompt>().pointsLeft shouldBe 2
         after.board.monsters shouldBe mapOf(cultist to northside)
+    }
+
+    @Test
+    fun `a delayed investigator stands up and still meets the monsters there`() {
+        val state = movement(mapOf(cultist to northside), delayed = true)
+        state.investigator(0).delayed shouldBe false
+        state.prompt() shouldBe FightOrEvadePrompt(0, cultist, inCombat = false, canFlee = true)
+
+        val after = state.play(Evade(0)).first
+        after.investigator(0).position shouldBe northside
+        after.movementIsOver()
     }
 
     @Test

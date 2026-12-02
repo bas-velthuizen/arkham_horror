@@ -294,9 +294,11 @@ per gate opened (and some card/terror effects). Full ⇒ awaken. Elder-sign seal
 1. **Refresh** — as an Upkeep: refresh cards, adjust sliders, pass First Player
    marker, trade items freely. No money/retainers/loans from here on.
 2. **Investigators attack** — each makes a Combat check vs the AO's
-   `combatRating`. Successes are **pooled across all players**. Each time the
-   pool reaches **≥ number of players** (including eliminated players), remove
-   1 doom token and reset the pool.
+   `combatRating`. Successes are **pooled across all players**. Remove
+   1 doom token per full set of **number of players** successes (including
+   eliminated players); the remainder carries over. (The rulebook says "reset
+   their cumulative successes to zero"; we count success by success, so none
+   are lost.)
 3. **Ancient One attacks** — its `attack` hits every investigator; reduced to 0
    Sanity or Stamina ⇒ **devoured & eliminated** (no replacement).
 4. Repeat. All doom removed ⇒ **win**. All investigators devoured ⇒ **lose**.
@@ -322,7 +324,8 @@ per gate opened (and some card/terror effects). Full ⇒ awaken. Elder-sign seal
 - **Devoured** (both 0 at once, or a max reduced to 0): discard everything except
   unspent trophies, draw a **new investigator** (set up fresh). During the final
   battle instead ⇒ eliminated.
-- **Delayed**: skip next movement.
+- **Delayed**: skip next movement; monsters in your area must still be evaded or
+  fought.
 - **Arrested**: to the **jail cell**, lose half money, skip the entire next turn.
 
 ---

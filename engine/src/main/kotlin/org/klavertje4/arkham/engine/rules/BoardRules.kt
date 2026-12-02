@@ -90,7 +90,7 @@ fun GameState.sealGate(seat: Int, location: AreaId, ctx: RuleContext): GameState
  * trophies as seats, or six elder signs on the board.
  */
 fun GameState.checkVictoryAfterClosing(ctx: RuleContext): GameState {
-    // Devoured seats' trophies count: revisit after step 13 (docs/02-architecture.md, step 7).
+    // Devoured seats' trophies count (docs/02-architecture.md, step 7).
     val trophies = investigators.sumOf { it.gateTrophies.size }
     if (board.gates.isEmpty() && trophies >= seatCount) endInVictory(VictoryKind.CLOSE_GATES, ctx)
     if (board.elderSigns.size >= ELDER_SIGNS_TO_WIN) endInVictory(VictoryKind.SEAL_GATES, ctx)

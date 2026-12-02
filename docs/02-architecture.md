@@ -249,7 +249,8 @@ can't both be set). Possessions arrive with the card decks.
   point, `EndMovement` stops, and running out of points stops automatically.
   Monster evade/fight (step 6) then slots in between steps. Clue tokens are
   picked up automatically where movement ends; leaving an area loses the
-  explored marker. A delayed investigator stands up instead of moving.
+  explored marker. A delayed investigator stands up instead of moving (since step 6
+  they still meet the monsters where they are).
 - **Other World movement** is automatic: area 1 → area 2 → back through an open
   gate to that world (choosing if there are several; an explored marker is
   taken), or Lost in Time and Space (delayed) if there is none.
@@ -294,8 +295,8 @@ can't both be set). Possessions arrive with the card decks.
 - **Awakening.** Step 4 detects every awaken condition it can trigger: doom
   track full, too many gates, no gate markers, empty cup, and terror 10 with
   twice the normal monster limit. Awakening fills the doom track, clears the
-  resolution stack and enters `Phase.FINAL_BATTLE`, where `Engine.run` stops
-  until step 8 implements the battle. `awaken` never returns: it throws
+  resolution stack and enters `Phase.FINAL_BATTLE`, where a
+  `FinalBattleFrame` runs the battle. `awaken` never returns: it throws
   `AncientOneAwoke` carrying the awakened state, which `Engine` catches around
   every frame call, so no rule can carry on after the Ancient One wakes.
 - **Deferred to step 6:** monsters interrupting investigator movement. (The
@@ -364,7 +365,8 @@ can't both be set). Possessions arrive with the card decks.
   (in marker order), when the investigator leaves it or ends movement there;
   `CombatFrame` runs Horror check → fight/flee. Any combat ends movement;
   evading every monster lets them move on. A delayed investigator doesn't move,
-  so meets no monsters. Defeated monsters become `monsterTrophies` (Endless
+  but still meets the monsters where they are (the fan-made definitive guide;
+  the official rulebook's delay section doesn't mention monsters). Defeated monsters become `monsterTrophies` (Endless
   ones go back to the cup).
 - **Monster abilities:** only the keywords — Ambush, Endless, Nightmarish X,
   Overwhelming X. Monsters' own rules text (Dimensional Shambler, Nightgaunt,
@@ -387,9 +389,6 @@ can't both be set). Possessions arrive with the card decks.
   nothing lowers doom.
 - **Devoured investigators' gate trophies** pass to the replacement and count
   toward victory A (also when the seat has no replacement).
-  **To revisit after step 13:** check this against the rulebook;
-  `01-rules-and-entities.md` only says a devoured investigator discards
-  everything except unspent trophies.
 
 **Final battle (step 8) — decisions:**
 
