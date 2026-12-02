@@ -82,12 +82,13 @@ data class MeetMonstersFrame(
  * The investigator in [seat] is in combat with [marker]:
  *
  * 1. a **Horror check** (Will + horror rating), unless the monster has none;
- *    failing loses its horror damage in Sanity;
+ *    failing loses its horror damage in Sanity, passing still loses its
+ *    Nightmarish rating;
  * 2. then, until combat ends, **fight** (a Combat check: Fight + combat rating,
  *    difficulty = toughness) or **flee** (an Evade check against awareness, not
  *    against an Ambush monster). Failing either loses its combat damage in
- *    Stamina. A passed Combat check defeats the monster: Nightmarish and
- *    Overwhelming still cost Sanity and Stamina, and it becomes a trophy
+ *    Stamina. A passed Combat check defeats the monster: Overwhelming still
+ *    costs Stamina, and it becomes a trophy
  *    (or goes back to the cup if Endless).
  *
  * Combat ends when the monster is defeated or fled from, or the investigator
@@ -129,7 +130,8 @@ data class CombatFrame(
         val check = result as CheckResult
         val monster = ctx.content.monster(marker)
         return when {
-            check.kind == CheckKind.HORROR && check.passed -> state
+            check.kind == CheckKind.HORROR && check.passed ->
+                if (monster.nightmarish == 0) state else endOnFate(state.lose(seat, Amounts(sanity = monster.nightmarish), ctx), ctx)
             check.kind == CheckKind.HORROR -> endOnFate(state.lose(seat, Amounts(sanity = checkNotNull(monster.horror).damage), ctx), ctx)
             !check.passed -> endOnFate(state.lose(seat, Amounts(stamina = monster.combat.damage), ctx), ctx)
             check.kind == CheckKind.EVADE -> state.also { ctx.emit(MonsterEvaded(seat, marker)) }.popWith(Done, ctx)
@@ -150,10 +152,10 @@ data class CombatFrame(
         } else {
             removed.updateInvestigator(seat) { it.copy(monsterTrophies = it.monsterTrophies + marker) }
         }
-        val after = if (monster.nightmarish + monster.overwhelming == 0) {
+        val after = if (monster.overwhelming == 0) {
             placed
         } else {
-            placed.lose(seat, Amounts(sanity = monster.nightmarish, stamina = monster.overwhelming), ctx).first
+            placed.lose(seat, Amounts(stamina = monster.overwhelming), ctx).first
         }
         return after.popWith(Done, ctx)
     }

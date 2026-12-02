@@ -163,11 +163,26 @@ class CombatTest {
     }
 
     @Test
-    fun `Nightmarish and Overwhelming cost Sanity and Stamina even when the monster is defeated`() {
+    fun `passing the Horror check still costs Nightmarish, defeating still costs Overwhelming`() {
         val (after, _) = movement(mapOf(dhole to northside)).play(EndMovement(0)).first.play(Fight(0)).first.play(Fight(0))
         after.investigator(0).monsterTrophies shouldContainExactly listOf(dhole)
         after.investigator(0).sanity shouldBe 4
         after.investigator(0).stamina shouldBe 4
+    }
+
+    @Test
+    fun `failing the Horror check costs only the horror damage, not Nightmarish too`() {
+        val start = movement(mapOf(dhole to northside), will = hopeless)
+        val (after, _) = start.play(EndMovement(0)).first.play(Fight(0))
+        after.investigator(0).sanity shouldBe 1 // 5 minus the Dhole's horror damage of 4
+    }
+
+    @Test
+    fun `fleeing after passing the Horror check still costs Nightmarish`() {
+        val (after, _) = movement(mapOf(dhole to northside)).play(EndMovement(0)).first.play(Fight(0)).first.play(Evade(0))
+        after.investigator(0).sanity shouldBe 4
+        after.investigator(0).stamina shouldBe 5
+        after.board.monsters shouldBe mapOf(dhole to northside)
     }
 
     @Test
