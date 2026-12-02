@@ -1,12 +1,15 @@
 package org.klavertje4.arkham.engine.rules
 
+import org.klavertje4.arkham.engine.content.Amounts
 import org.klavertje4.arkham.engine.event.AncientOneAwakened
 import org.klavertje4.arkham.engine.event.CluesDiscarded
 import org.klavertje4.arkham.engine.event.CluesPickedUp
 import org.klavertje4.arkham.engine.event.DoomAdvanced
 import org.klavertje4.arkham.engine.event.DrawnThroughGate
 import org.klavertje4.arkham.engine.event.GameEnded
+import org.klavertje4.arkham.engine.event.GateClosed
 import org.klavertje4.arkham.engine.event.GateOpened
+import org.klavertje4.arkham.engine.event.GateSealed
 import org.klavertje4.arkham.engine.event.InvestigatorMoved
 import org.klavertje4.arkham.engine.event.LocationClosed
 import org.klavertje4.arkham.engine.event.MonsterAppeared
@@ -21,6 +24,7 @@ import org.klavertje4.arkham.engine.model.GameState
 import org.klavertje4.arkham.engine.model.MonsterMarkerId
 import org.klavertje4.arkham.engine.model.Outcome
 import org.klavertje4.arkham.engine.model.Phase
+import org.klavertje4.arkham.engine.model.VictoryKind
 import org.klavertje4.arkham.engine.model.choice
 
 /*
@@ -35,7 +39,7 @@ import org.klavertje4.arkham.engine.model.choice
 
 /**
  * Thrown to abandon whatever was resolving: the Ancient One awoke
- * ([AncientOneAwoke]) or the game is over ([endInDefeat]). `Engine` catches it
+ * ([AncientOneAwoke]) or the game is over ([endInVictory], [endInDefeat]). `Engine` catches it
  * around every frame call and continues from [state].
  */
 open class Interruption(val state: GameState) : RuntimeException(null, null, false, false)
@@ -48,6 +52,49 @@ fun GameState.endInDefeat(reason: String, ctx: RuleContext): Nothing {
     val outcome = Outcome.Defeat(reason)
     ctx.emit(GameEnded(outcome))
     throw Interruption(copy(phase = Phase.GAME_OVER, outcome = outcome, stack = emptyList(), awaiting = null))
+}
+
+/** The investigators win: the game ends on the spot. Never returns; see [Interruption]. */
+fun GameState.endInVictory(kind: VictoryKind, ctx: RuleContext): Nothing {
+    val outcome = Outcome.Victory(kind)
+    ctx.emit(GameEnded(outcome))
+    throw Interruption(copy(phase = Phase.GAME_OVER, outcome = outcome, stack = emptyList(), awaiting = null))
+}
+
+/**
+ * The investigator in [seat] closes the gate on [location] and takes its marker
+ * as a gate trophy. Monsters with its dimension symbol return to the cup
+ * (trophies are unaffected), and explored markers there are discarded.
+ */
+fun GameState.closeGate(seat: Int, location: AreaId, ctx: RuleContext): GameState {
+    val marker = board.gates.getValue(location)
+    val dimension = ctx.content.gateMarker(marker).dimension
+    ctx.emit(GateClosed(seat, location, marker))
+    var s = copy(board = board.copy(gates = board.gates - location))
+        .updateInvestigator(seat) { it.copy(gateTrophies = it.gateTrophies + marker) }
+    for (other in s.seatsAt(location)) s = s.updateInvestigator(other) { it.copy(explored = false) }
+    val monsters = s.board.monsters.keys.filter { ctx.content.monster(it).dimension == dimension }
+    return s.returnToCup(monsters.sortedBy { it.value }, ctx)
+}
+
+/** The investigator in [seat] spends clue tokens to put an elder sign on [location], whose gate they just closed. */
+fun GameState.sealGate(seat: Int, location: AreaId, ctx: RuleContext): GameState {
+    val spent = lose(seat, Amounts(clues = CLUES_TO_SEAL), ctx).first
+    ctx.emit(GateSealed(seat, location))
+    return spent.copy(board = spent.board.copy(elderSigns = spent.board.elderSigns + location))
+}
+
+/**
+ * Ends the game if closing (and perhaps sealing) a gate has won it
+ * (`docs/01-rules-and-entities.md` §2): no open gates and at least as many gate
+ * trophies as seats, or six elder signs on the board.
+ */
+fun GameState.checkVictoryAfterClosing(ctx: RuleContext): GameState {
+    // Devoured seats' trophies count: revisit after step 13 (docs/02-architecture.md, step 7).
+    val trophies = investigators.sumOf { it.gateTrophies.size }
+    if (board.gates.isEmpty() && trophies >= seatCount) endInVictory(VictoryKind.CLOSE_GATES, ctx)
+    if (board.elderSigns.size >= ELDER_SIGNS_TO_WIN) endInVictory(VictoryKind.SEAL_GATES, ctx)
+    return this
 }
 
 /**
@@ -192,3 +239,8 @@ private fun GameState.inCup(markers: List<MonsterMarkerId>): GameState =
 
 /** From this many players on, two monsters appear at each opening gate. */
 private const val MANY_PLAYERS = 5
+
+/** Clue tokens spent to seal a gate just closed. */
+const val CLUES_TO_SEAL = 5
+
+private const val ELDER_SIGNS_TO_WIN = 6

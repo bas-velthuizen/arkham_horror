@@ -373,6 +373,24 @@ can't both be set). Possessions arrive with the card decks.
   Resistance/Immunity and Undead have no effect.
 - **No `monsterAppears` encounter effect yet** (no current card needs it).
 
+**Close and seal (step 7) — decisions:**
+
+- **Frame:** `CloseGateFrame`, in the Arkham Encounter of an investigator with
+  an explored marker on an open gate. `CloseGatePrompt` is answered by
+  `AttemptCloseGate(Lore or Fight)`, `SealGatePrompt` (offered with 5+ clues
+  after closing) by `SealWithClues`; both are declined with `EndPhaseAction`.
+- **Closing** takes the gate marker as a gate trophy, returns same-symbol
+  monsters to the cup and discards explored markers there.
+- **Victory** A (no open gates, gate trophies ≥ seats) and B (6 elder signs)
+  are checked after the seal decision.
+- **Elder Sign item** sealing moves to step 12 with possessions; until then
+  nothing lowers doom.
+- **Devoured investigators' gate trophies** pass to the replacement and count
+  toward victory A (also when the seat has no replacement).
+  **To revisit after step 13:** check this against the rulebook;
+  `01-rules-and-entities.md` only says a devoured investigator discards
+  everything except unspent trophies.
+
 ---
 
 ## 4. The app layer

@@ -45,8 +45,8 @@ class IllegalCommandException(message: String) : RuntimeException(message)
  * Each phase pushes its frame on entry, so an **empty stack means the current
  * phase is over** and [step] enters the next one (§3.6).
  *
- * ### Through milestone-1 step 5
- * Setup and all five turn phases have rules. When the Ancient One awakens the game enters
+ * ### Through milestone-1 step 7
+ * Setup and all five turn phases have rules, and closing and sealing gates can win the game. When the Ancient One awakens the game enters
  * [Phase.FINAL_BATTLE], where it stops until the final battle exists (step 8).
  * [run] keeps a safety valve so a loop that never blocks fails loudly instead
  * of hanging.

@@ -7,7 +7,7 @@ import org.klavertje4.arkham.engine.rules.Frame
  * The complete state of one game, as an immutable value. Reducers produce a new
  * state with [copy].
  *
- * Through build-order step 5 (`docs/02-architecture.md` §7) it holds the
+ * Through build-order step 7 (`docs/02-architecture.md` §7) it holds the
  * turn/phase loop, the RNG, the resolution stack, investigators, the board
  * (clues, gates, monsters, elder signs, closed locations), the doom and terror
  * tracks, the monster cup, the gate-marker stack, the Mythos deck and the gate

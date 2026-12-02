@@ -4,6 +4,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import org.junit.jupiter.api.Test
 import org.klavertje4.arkham.engine.Engine
 import org.klavertje4.arkham.engine.TestGames
 import org.klavertje4.arkham.engine.TestGames.content
@@ -39,8 +40,8 @@ import org.klavertje4.arkham.engine.prompt.ChooseAreaPrompt
 import org.klavertje4.arkham.engine.prompt.ChooseAreaReason
 import org.klavertje4.arkham.engine.prompt.ChooseOptionPrompt
 import org.klavertje4.arkham.engine.prompt.ChooseOptionReason
+import org.klavertje4.arkham.engine.prompt.CloseGatePrompt
 import org.klavertje4.arkham.engine.prompt.SliderPrompt
-import org.junit.jupiter.api.Test
 
 /** The Arkham Encounters and Other World Encounters phases. */
 class EncounterTest {
@@ -121,7 +122,7 @@ class EncounterTest {
         state.investigator(0).position shouldBe woods
         state.investigator(0).explored shouldBe true
         events.filterIsInstance<LocationEncounterDrawn>().shouldBeEmpty()
-        state.turnIsOver()
+        state.awaiting.shouldBeInstanceOf<CloseGatePrompt>()
     }
 
     @Test

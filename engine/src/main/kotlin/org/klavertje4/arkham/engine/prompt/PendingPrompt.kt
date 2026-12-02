@@ -188,3 +188,26 @@ data class FightOrEvadePrompt(
     val inCombat: Boolean,
     val canFlee: Boolean,
 ) : PendingPrompt
+
+/**
+ * May the investigator try to close the gate on [location]? Answered by
+ * [org.klavertje4.arkham.engine.command.AttemptCloseGate], or declined with
+ * [org.klavertje4.arkham.engine.command.EndPhaseAction].
+ *
+ * @property modifier the gate marker's modifier to the Lore or Fight check
+ */
+data class CloseGatePrompt(
+    override val seat: Int,
+    val location: AreaId,
+    val modifier: Int,
+) : PendingPrompt
+
+/**
+ * The gate on [location] was just closed and the investigator can afford to seal
+ * it: answered by [org.klavertje4.arkham.engine.command.SealWithClues], or
+ * declined with [org.klavertje4.arkham.engine.command.EndPhaseAction].
+ */
+data class SealGatePrompt(
+    override val seat: Int,
+    val location: AreaId,
+) : PendingPrompt

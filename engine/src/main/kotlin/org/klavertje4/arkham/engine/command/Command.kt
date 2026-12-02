@@ -2,6 +2,7 @@ package org.klavertje4.arkham.engine.command
 
 import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.InvestigatorId
+import org.klavertje4.arkham.engine.model.Skill
 import org.klavertje4.arkham.engine.model.SliderPositions
 
 /**
@@ -14,14 +15,18 @@ import org.klavertje4.arkham.engine.model.SliderPositions
  * decision point.
  *
  * The full command set (`DeclareMovementPath`, `ChooseFightOrEvade`,
- * `SpendClueOnCheck`, `AttemptCloseGate`, …) lands alongside the phases that use
+ * `SpendClueOnCheck`, `CastSpell`, …) lands alongside the phases that use
  * it.
  */
 sealed interface Command {
     val seat: Int
 }
 
-/** The active investigator declares they are done acting in the current phase. */
+/**
+ * The active investigator declares they are done acting in the current phase.
+ * Also declines a [org.klavertje4.arkham.engine.prompt.CloseGatePrompt] or
+ * [org.klavertje4.arkham.engine.prompt.SealGatePrompt].
+ */
 data class EndPhaseAction(override val seat: Int) : Command
 
 /** Spend one clue token on the current check to roll one extra die. */
@@ -66,3 +71,9 @@ data class Fight(override val seat: Int) : Command
 
 /** Evade (or, in combat, flee) the monster offered by a [org.klavertje4.arkham.engine.prompt.FightOrEvadePrompt]: an Evade check. */
 data class Evade(override val seat: Int) : Command
+
+/** Try to close the gate offered by a [org.klavertje4.arkham.engine.prompt.CloseGatePrompt] with [skill]: Lore or Fight. */
+data class AttemptCloseGate(override val seat: Int, val skill: Skill) : Command
+
+/** Spend clue tokens to seal the gate offered by a [org.klavertje4.arkham.engine.prompt.SealGatePrompt]. */
+data class SealWithClues(override val seat: Int) : Command

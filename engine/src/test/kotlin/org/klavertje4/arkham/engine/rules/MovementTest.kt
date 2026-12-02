@@ -3,6 +3,7 @@ package org.klavertje4.arkham.engine.rules
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import org.junit.jupiter.api.Test
 import org.klavertje4.arkham.engine.IllegalCommandException
 import org.klavertje4.arkham.engine.TestGames
 import org.klavertje4.arkham.engine.TestGames.content
@@ -22,14 +23,14 @@ import org.klavertje4.arkham.engine.event.LostInTimeAndSpace
 import org.klavertje4.arkham.engine.model.AreaId
 import org.klavertje4.arkham.engine.model.BoardState
 import org.klavertje4.arkham.engine.model.GameState
-import org.klavertje4.arkham.engine.model.InvestigatorState
 import org.klavertje4.arkham.engine.model.GateMarkerId
+import org.klavertje4.arkham.engine.model.InvestigatorState
 import org.klavertje4.arkham.engine.model.Phase
 import org.klavertje4.arkham.engine.prompt.ChooseAreaPrompt
 import org.klavertje4.arkham.engine.prompt.ChooseAreaReason
+import org.klavertje4.arkham.engine.prompt.CloseGatePrompt
 import org.klavertje4.arkham.engine.prompt.MovePrompt
 import org.klavertje4.arkham.engine.prompt.SliderPrompt
-import org.junit.jupiter.api.Test
 
 class MovementTest {
 
@@ -145,7 +146,7 @@ class MovementTest {
         state.investigator(0).position shouldBe woods
         state.investigator(0).explored shouldBe true
         events.filterIsInstance<ExploredMarkerTaken>() shouldContainExactly listOf(ExploredMarkerTaken(0, woods))
-        state.movementIsOver()
+        state.awaiting.shouldBeInstanceOf<CloseGatePrompt>() // movement is over: on to the encounter
     }
 
     @Test

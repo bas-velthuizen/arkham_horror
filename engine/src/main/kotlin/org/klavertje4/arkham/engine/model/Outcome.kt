@@ -8,8 +8,7 @@ package org.klavertje4.arkham.engine.model
  * - [VictoryKind.SEAL_GATES] — six elder signs on the board;
  * - [VictoryKind.BANISH] — the Ancient One awoke and lost the final battle.
  *
- * The win/lose conditions themselves land in build-order steps 7–8; this
- * skeleton only defines the shape.
+ * [VictoryKind.BANISH] and the final-battle defeat arrive in build-order step 8.
  */
 sealed interface Outcome {
 

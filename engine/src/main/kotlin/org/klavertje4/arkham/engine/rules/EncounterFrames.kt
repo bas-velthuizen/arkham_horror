@@ -23,8 +23,8 @@ import org.klavertje4.arkham.engine.prompt.ChooseOptionReason
  *
  * - **open gate, no explored marker**: drawn through to the Other World's first
  *   area (not delayed);
- * - **open gate, explored marker**: may close or seal the gate (step 7; for now
- *   nothing happens);
+ * - **open gate, explored marker**: may close and seal the gate
+ *   ([CloseGateFrame]);
  * - **no gate**: shuffles the neighborhood's location deck and resolves the
  *   drawn card's entry for this location ([EffectFrame]). At a location with a
  *   special ability ([org.klavertje4.arkham.engine.content.LocationAbility]),
@@ -40,7 +40,7 @@ data class ArkhamEncounterFrame(val seat: Int) : Frame {
         }
         val gate = state.board.gates[location]
         if (gate != null) {
-            return if (state.investigator(seat).explored) state.popWith(Done, ctx) else drawThrough(state, location, gate, ctx)
+            return if (state.investigator(seat).explored) state.replaceTop(CloseGateFrame(seat)) else drawThrough(state, location, gate, ctx)
         }
         val ability = ctx.content.locationAbilities[location]
         val options = abilityOptions(state, location, ctx)

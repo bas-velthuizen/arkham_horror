@@ -64,7 +64,7 @@ data class UpkeepFrame(val seat: Int) : Frame {
             ctx.emit(InvestigatorSetUp(seat, sheet.id, sheet.home, sheet.money, sheet.clues))
             state
                 .copy(awaiting = null)
-                .updateInvestigator(seat) { startingState(sheet).copy(monsterTrophies = it.monsterTrophies) }
+                .updateInvestigator(seat) { startingState(sheet).copy(monsterTrophies = it.monsterTrophies, gateTrophies = it.gateTrophies) }
                 .replaceTop(SliderFrame(seat, free = true))
         }
         else -> throw IllegalCommandException("${cmd::class.simpleName} does not answer ${state.awaiting}")

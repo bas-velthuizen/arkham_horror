@@ -157,7 +157,7 @@ data class LocationClosed(val area: AreaId) : Event
 /** A monster moved from one area to another. */
 data class MonsterMoved(val marker: MonsterMarkerId, val from: AreaId, val to: AreaId) : Event
 
-/** Monsters were returned to the cup by a card effect. */
+/** Monsters were returned to the cup by a card effect or a closed gate. */
 data class MonstersReturnedToCup(val markers: List<MonsterMarkerId>) : Event
 
 /** A unique monster rolled a die for its movement (the Chthonian). */
@@ -241,3 +241,9 @@ data class AncientOneAwakened(val ancientOne: AncientOneId, val reason: AwakenRe
 
 /** A victory or defeat condition was met; the game is over. */
 data class GameEnded(val outcome: Outcome) : Event
+
+/** The investigator in [seat] closed the gate on [area], taking [gate] as a trophy. */
+data class GateClosed(val seat: Int, val area: AreaId, val gate: GateMarkerId) : Event
+
+/** The investigator in [seat] sealed [area] with an elder sign. */
+data class GateSealed(val seat: Int, val area: AreaId) : Event
