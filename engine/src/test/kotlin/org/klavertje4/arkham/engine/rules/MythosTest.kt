@@ -265,8 +265,7 @@ class MythosTest {
     private fun GameState.awokeBecause(reason: AwakenReason, events: List<Event>) {
         phase shouldBe Phase.FINAL_BATTLE
         doom shouldBe 10
-        stack.shouldBeEmpty()
-        awaiting shouldBe null
+        stack.first().shouldBeInstanceOf<FinalBattleFrame>()
         events.filterIsInstance<AncientOneAwakened>() shouldContainExactly listOf(AncientOneAwakened(AncientOneId.YIG, reason, 10))
     }
 

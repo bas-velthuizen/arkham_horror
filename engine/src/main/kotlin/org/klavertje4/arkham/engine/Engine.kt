@@ -45,10 +45,9 @@ class IllegalCommandException(message: String) : RuntimeException(message)
  * Each phase pushes its frame on entry, so an **empty stack means the current
  * phase is over** and [step] enters the next one (§3.6).
  *
- * ### Through milestone-1 step 7
- * Setup and all five turn phases have rules, and closing and sealing gates can win the game. When the Ancient One awakens the game enters
- * [Phase.FINAL_BATTLE], where it stops until the final battle exists (step 8).
- * [run] keeps a safety valve so a loop that never blocks fails loudly instead
+ * ### Through milestone-1 step 8
+ * Setup, all five turn phases and the final battle have rules, so a game can be
+ * won or lost. [run] keeps a safety valve so a loop that never blocks fails loudly instead
  * of hanging.
  */
 class Engine(val content: Content) {
@@ -118,13 +117,12 @@ class Engine(val content: Content) {
     }
 
     /**
-     * Advances automatically until input is required or the game ends — or,
-     * until step 8, the Ancient One awakens ([Phase.FINAL_BATTLE]).
+     * Advances automatically until input is required or the game ends.
      */
     fun run(state: GameState, sink: MutableList<Event>): GameState {
         var current = state
         var steps = 0
-        while (current.awaiting == null && current.phase !in HALTING_PHASES) {
+        while (current.awaiting == null && current.phase != Phase.GAME_OVER) {
             check(steps++ < RUN_SAFETY_LIMIT) {
                 "Engine.run exceeded $RUN_SAFETY_LIMIT steps without blocking or ending"
             }
@@ -233,8 +231,5 @@ class Engine(val content: Content) {
          * non-terminating loop. Generous — a real game is well under this.
          */
         const val RUN_SAFETY_LIMIT = 10_000
-
-        /** Phases [run] stops in. `FINAL_BATTLE` leaves this set when step 8 implements it. */
-        val HALTING_PHASES = setOf(Phase.FINAL_BATTLE, Phase.GAME_OVER)
     }
 }

@@ -239,6 +239,12 @@ data class RumorEnteredPlay(val card: MythosCardId) : Event
  */
 data class AncientOneAwakened(val ancientOne: AncientOneId, val reason: AwakenReason, val doom: Int) : Event
 
+/** Round [round] of the final battle begins. */
+data class FinalBattleRoundStarted(val round: Int) : Event
+
+/** The investigators knocked a doom token off the Ancient One, leaving [doom] of [track]. */
+data class DoomRemoved(val doom: Int, val track: Int) : Event
+
 /** A victory or defeat condition was met; the game is over. */
 data class GameEnded(val outcome: Outcome) : Event
 

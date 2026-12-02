@@ -7,8 +7,6 @@ package org.klavertje4.arkham.engine.model
  * - [VictoryKind.CLOSE_GATES] — last open gate closed with enough gate trophies;
  * - [VictoryKind.SEAL_GATES] — six elder signs on the board;
  * - [VictoryKind.BANISH] — the Ancient One awoke and lost the final battle.
- *
- * [VictoryKind.BANISH] and the final-battle defeat arrive in build-order step 8.
  */
 sealed interface Outcome {
 

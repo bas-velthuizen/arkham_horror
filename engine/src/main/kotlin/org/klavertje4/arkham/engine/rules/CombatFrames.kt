@@ -73,7 +73,7 @@ data class MeetMonstersFrame(
         }
         val (hurt, fate) = state
             .replaceTop(copy(evading = null, evadedAll = false))
-            .lose(seat, Amounts(stamina = ctx.content.monster(marker).combat.damage), ctx)
+            .lose(seat, Amounts(stamina = state.monster(marker, ctx).combat.damage), ctx)
         return if (fate != null) hurt else hurt.push(CombatFrame(seat, marker))
     }
 }
@@ -101,7 +101,7 @@ data class CombatFrame(
 ) : Frame {
 
     override fun step(state: GameState, ctx: RuleContext): GameState {
-        val monster = ctx.content.monster(marker)
+        val monster = state.monster(marker, ctx)
         if (!started) {
             ctx.emit(CombatStarted(seat, marker))
             val next = state.replaceTop(copy(started = true))
@@ -114,7 +114,7 @@ data class CombatFrame(
 
     override fun apply(state: GameState, cmd: Command, ctx: RuleContext): GameState {
         val prompt = state.awaiting as FightOrEvadePrompt
-        val monster = ctx.content.monster(marker)
+        val monster = state.monster(marker, ctx)
         val answered = state.copy(awaiting = null)
         return when (cmd) {
             is Fight -> answered.push(CheckFrame(seat, CheckKind.COMBAT, monster.combat.modifier, monster.toughness))
@@ -128,7 +128,7 @@ data class CombatFrame(
 
     override fun onChildResult(state: GameState, result: FrameResult, ctx: RuleContext): GameState {
         val check = result as CheckResult
-        val monster = ctx.content.monster(marker)
+        val monster = state.monster(marker, ctx)
         return when {
             check.kind == CheckKind.HORROR && check.passed ->
                 if (monster.nightmarish == 0) state else endOnFate(state.lose(seat, Amounts(sanity = monster.nightmarish), ctx), ctx)
@@ -143,7 +143,7 @@ data class CombatFrame(
         if (lost.second == null) lost.first else lost.first.popWith(Done, ctx)
 
     private fun defeat(state: GameState, ctx: RuleContext): GameState {
-        val monster = ctx.content.monster(marker)
+        val monster = state.monster(marker, ctx)
         val endless = MonsterAbility.ENDLESS in monster.abilities
         ctx.emit(MonsterDefeated(seat, marker, trophy = !endless))
         val removed = state.copy(board = state.board.copy(monsters = state.board.monsters - marker))
@@ -157,6 +157,6 @@ data class CombatFrame(
         } else {
             placed.lose(seat, Amounts(stamina = monster.overwhelming), ctx).first
         }
-        return after.popWith(Done, ctx)
+        return after.yigAngeredByDefeat(monster, ctx).popWith(Done, ctx)
     }
 }

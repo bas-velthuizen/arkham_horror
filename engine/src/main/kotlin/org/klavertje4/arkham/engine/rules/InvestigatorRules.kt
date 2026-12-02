@@ -15,6 +15,7 @@ import org.klavertje4.arkham.engine.model.Blessing
 import org.klavertje4.arkham.engine.model.GameState
 import org.klavertje4.arkham.engine.model.InvestigatorId
 import org.klavertje4.arkham.engine.model.InvestigatorState
+import org.klavertje4.arkham.engine.model.Phase
 import org.klavertje4.arkham.engine.model.SliderPositions
 import kotlin.math.max
 import kotlin.math.min
@@ -31,6 +32,8 @@ val ARKHAM_ASYLUM = AreaId("arkham-asylum")
 
 /** Where an unconscious investigator wakes up. */
 val ST_MARYS_HOSPITAL = AreaId("st-marys-hospital")
+
+const val ALL_DEVOURED = "every investigator has been devoured"
 
 /** The investigator in [seat] gains [amounts]; Sanity and Stamina stop at their maximum. */
 fun GameState.gain(seat: Int, amounts: Amounts, ctx: RuleContext): GameState {
@@ -98,41 +101,54 @@ fun GameState.lose(seat: Int, amounts: Amounts, ctx: RuleContext): Pair<GameStat
  * - **0 Stamina** in Arkham — **unconscious**: to St. Mary's Hospital with
  *   1 Stamina.
  *
+ * In the final battle every fate devours, and there are no replacements.
+ *
  * Except when devoured, half the clue tokens (rounded down) are discarded.
  * Discarding items and retainers arrives with the card decks.
  */
 fun GameState.meetFate(seat: Int, ctx: RuleContext): Pair<GameState, Fate?> {
     val investigator = investigator(seat)
     if (investigator.sanity > 0 && investigator.stamina > 0) return this to null
+    if (phase == Phase.FINAL_BATTLE) return devour(seat, ctx) to Fate.DEVOURED
     val fate = when {
         investigator.sanity == 0 && investigator.stamina == 0 -> Fate.DEVOURED
         !ctx.content.board.isArkham(investigator.position) -> Fate.LOST_IN_TIME_AND_SPACE
         investigator.sanity == 0 -> Fate.INSANE
         else -> Fate.UNCONSCIOUS
     }
-    val discarded = if (fate == Fate.DEVOURED) investigator.clues else investigator.clues / 2
+    if (fate == Fate.DEVOURED) return devour(seat, ctx) to fate
+    val discarded = investigator.clues / 2
     val to = when (fate) {
-        Fate.DEVOURED -> investigator.position
         Fate.LOST_IN_TIME_AND_SPACE -> ctx.content.board.lostInTimeAndSpace
         Fate.INSANE -> ARKHAM_ASYLUM
-        Fate.UNCONSCIOUS -> ST_MARYS_HOSPITAL
+        else -> ST_MARYS_HOSPITAL
     }
     ctx.emit(InvestigatorFateMet(seat, fate, discarded, to))
     val after = updateInvestigator(seat) {
         val kept = it.copy(clues = it.clues - discarded, position = to, explored = false, fateThisTurn = true)
         when (fate) {
-            Fate.DEVOURED -> kept.copy(devoured = true, money = 0, delayed = false, blessing = Blessing.NONE)
             Fate.LOST_IN_TIME_AND_SPACE -> kept.copy(sanity = max(1, it.sanity), stamina = max(1, it.stamina), delayed = true)
             Fate.INSANE -> kept.copy(sanity = 1)
-            Fate.UNCONSCIOUS -> kept.copy(stamina = 1)
+            else -> kept.copy(stamina = 1)
         }
     }
-    if (fate != Fate.DEVOURED) return after to fate
-    val devoured = after.copy(devoured = after.devoured + investigator.id)
-    if (devoured.seatsInPlay.isEmpty() && devoured.spareInvestigators(ctx).isEmpty()) {
-        devoured.endInDefeat("every investigator has been devoured", ctx)
+    return (if (fate == Fate.LOST_IN_TIME_AND_SPACE) after.yigAngered(ctx) else after) to fate
+}
+
+/**
+ * The investigator in [seat] is devoured. If that leaves nobody in play and
+ * nobody to come (no spare, or the final battle), the investigators lose.
+ */
+fun GameState.devour(seat: Int, ctx: RuleContext): GameState {
+    val investigator = investigator(seat)
+    ctx.emit(InvestigatorFateMet(seat, Fate.DEVOURED, investigator.clues, investigator.position))
+    val after = updateInvestigator(seat) {
+        it.copy(clues = 0, money = 0, devoured = true, delayed = false, explored = false, fateThisTurn = true, blessing = Blessing.NONE)
+    }.copy(devoured = devoured + investigator.id)
+    if (after.seatsInPlay.isEmpty() && (phase == Phase.FINAL_BATTLE || after.spareInvestigators(ctx).isEmpty())) {
+        after.endInDefeat(ALL_DEVOURED, ctx)
     }
-    return devoured to fate
+    return after
 }
 
 /** Investigators in content that are neither in play nor devoured: those a devoured investigator's player may pick. */
@@ -180,5 +196,5 @@ fun GameState.loseInTimeAndSpace(seat: Int, ctx: RuleContext): GameState {
     val lost = ctx.content.board.lostInTimeAndSpace
     ctx.emit(InvestigatorMoved(seat, investigator(seat).position, lost))
     ctx.emit(LostInTimeAndSpace(seat))
-    return updateInvestigator(seat) { it.copy(position = lost, delayed = true, explored = false) }
+    return updateInvestigator(seat) { it.copy(position = lost, delayed = true, explored = false) }.yigAngered(ctx)
 }

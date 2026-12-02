@@ -9,8 +9,7 @@ package org.klavertje4.arkham.engine.model
  * Player marker passes one seat to the left and the next turn's `UPKEEP` begins.
  *
  * `FINAL_BATTLE` is entered when the Ancient One awakens; `GAME_OVER` when a
- * victory or defeat condition is met. Both are handled by later build-order
- * steps.
+ * victory or defeat condition is met.
  */
 enum class Phase {
     /** Before turn 1: investigators set their sliders freely. */

@@ -99,14 +99,14 @@ fun GameState.checkVictoryAfterClosing(ctx: RuleContext): GameState {
 
 /**
  * The Ancient One awakens: the doom track fills, everything on the resolution
- * stack is abandoned, and the final battle begins (build-order step 8). Never
+ * stack is abandoned, and the final battle begins ([FinalBattleFrame]). Never
  * returns; see [AncientOneAwoke].
  */
 fun GameState.awaken(reason: AwakenReason, ctx: RuleContext): Nothing {
     val track = ctx.content.ancientOne(ancientOne).doomTrack
     ctx.emit(AncientOneAwakened(ancientOne, reason, track))
     ctx.emit(PhaseAdvanced(from = phase, to = Phase.FINAL_BATTLE, turn = turn))
-    throw AncientOneAwoke(copy(phase = Phase.FINAL_BATTLE, doom = track, stack = emptyList(), awaiting = null))
+    throw AncientOneAwoke(copy(phase = Phase.FINAL_BATTLE, doom = track, stack = listOf(FinalBattleFrame()), awaiting = null))
 }
 
 /** Adds a doom token; a full doom track awakens the Ancient One. */

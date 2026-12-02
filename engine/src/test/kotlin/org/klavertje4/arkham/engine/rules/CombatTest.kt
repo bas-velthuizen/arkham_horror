@@ -107,13 +107,14 @@ class CombatTest {
     fun `a failed evade costs combat damage, starts combat and ends movement`() {
         val state = movement(mapOf(cultist to northside), sneak = hopeless).play(MoveTo(0, trainStation)).first
         val (inCombat, events) = state.play(Evade(0))
-        inCombat.investigator(0).stamina shouldBe 4
+        inCombat.investigator(0).stamina shouldBe 1 // Yig's Cultists hit for 4
         events.filterIsInstance<CombatStarted>() shouldContainExactly listOf(CombatStarted(0, cultist))
         inCombat.prompt() shouldBe FightOrEvadePrompt(0, cultist, inCombat = true, canFlee = true)
 
         val (after, fightEvents) = inCombat.play(Fight(0))
         fightEvents.filterIsInstance<MonsterDefeated>() shouldContainExactly listOf(MonsterDefeated(0, cultist, trophy = true))
         after.investigator(0).monsterTrophies shouldContainExactly listOf(cultist)
+        after.doom shouldBe 1 // Yig's Anger
         after.investigator(0).position shouldBe northside
         after.board.monsters shouldBe emptyMap()
         after.movementIsOver()
@@ -227,11 +228,11 @@ class CombatTest {
 
     @Test
     fun `a failed flee costs combat damage and combat goes on`() {
-        val inCombat = movement(mapOf(cultist to northside), sneak = hopeless).play(EndMovement(0)).first.play(Fight(0)).first
+        val inCombat = movement(mapOf(zombie to northside), sneak = hopeless).play(EndMovement(0)).first.play(Fight(0)).first
         val (after, events) = inCombat.play(Evade(0))
         events.checks() shouldContainExactly listOf(CheckKind.EVADE to false)
-        after.investigator(0).stamina shouldBe 4
-        after.prompt() shouldBe FightOrEvadePrompt(0, cultist, inCombat = true, canFlee = true)
+        after.investigator(0).stamina shouldBe 3 // the Zombie hits for 2
+        after.prompt() shouldBe FightOrEvadePrompt(0, zombie, inCombat = true, canFlee = true)
     }
 
     @Test

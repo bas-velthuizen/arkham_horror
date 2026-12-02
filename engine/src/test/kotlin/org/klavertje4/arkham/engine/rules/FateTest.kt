@@ -88,6 +88,7 @@ class FateTest {
         investigator.stamina shouldBe 1
         investigator.sanity shouldBe 5
         investigator.clues shouldBe 2
+        state.doom shouldBe 1 // Yig's Anger
         events.filterIsInstance<InvestigatorFateMet>().single().fate shouldBe Fate.LOST_IN_TIME_AND_SPACE
     }
 

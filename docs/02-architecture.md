@@ -391,6 +391,20 @@ can't both be set). Possessions arrive with the card decks.
   `01-rules-and-entities.md` only says a devoured investigator discards
   everything except unspent trophies.
 
+**Final battle (step 8) — decisions:**
+
+- **Frame:** `awaken` leaves a `FinalBattleFrame` on the stack: entry, then
+  rounds of refresh (sliders, First Player passes), attack and Yig's attack. It
+  uses the existing slider and clue prompts; no new commands.
+- **Pooled successes:** every full set (one per seat, eliminated ones
+  included) removes a doom token, so one roll can remove several; the
+  remainder carries over, also between rounds.
+- **A devoured seat not yet replaced** when Yig wakes is out.
+- **Attacking is not optional:** every survivor rolls.
+- **Yig's sleeping rules** are in (`Yig.kt`): a doom token when a Cultist is
+  defeated or an investigator is lost in time and space; Cultists have combat
+  rating +0 and 4 combat damage.
+
 ---
 
 ## 4. The app layer
