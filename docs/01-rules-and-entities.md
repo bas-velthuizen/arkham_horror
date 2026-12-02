@@ -1,4 +1,5 @@
 # Arkham Horror (2nd Edition) — Rules & Entities
+(Rules books can be foud at https://www.fantasyflightgames.com/more/product-document-archive/)
 
 Phase 1 of the design. This document captures the **base-game rules** of Arkham
 Horror 2nd Edition (2005/2006 core set, no expansions) and distills them into the

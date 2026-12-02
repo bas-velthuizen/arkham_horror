@@ -34,3 +34,6 @@ frontend/.vite/
 
 # Local agent config
 opencode.json
+
+# Rule books: only the encrypted zips are committed
+docs/*.pdf
