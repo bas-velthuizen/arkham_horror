@@ -107,6 +107,23 @@ class CombatTest {
     }
 
     @Test
+    fun `an investigator devoured while moving picks up no clues`() {
+        val board = BoardState(monsters = mapOf(cultist to northside), clues = mapOf(northside to 1))
+        val doomed = investigator(position = northside).copy(
+            sheet = SkillSheet(flatTrack(3, hopeless), flatTrack(3), flatTrack(3)),
+            stamina = 1,
+            sanity = 0,
+        )
+        // a second investigator keeps the game going
+        val start = TestGames.state(investigators = listOf(doomed, investigator()), board = board)
+        val (after, _) = engine.run(start, mutableListOf()).play(EndMovement(0)).first.play(Evade(0))
+
+        after.investigator(0).devoured shouldBe true
+        after.investigator(0).clues shouldBe 0
+        after.board.clues shouldBe mapOf(northside to 1)
+    }
+
+    @Test
     fun `each monster in the area is met once`() {
         var state = movement(mapOf(cultist to northside, cultist2 to northside)).play(MoveTo(0, trainStation)).first
         state.prompt().monster shouldBe cultist

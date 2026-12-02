@@ -144,6 +144,20 @@ class FateTest {
     }
 
     @Test
+    fun `a seat that is out for good is passed over in Upkeep`() {
+        val start = TestGames.state(
+            investigators = listOf(investigator(), investigator().copy(devoured = true), investigator()),
+            phase = Phase.MYTHOS,
+        ).copy(firstPlayerSeat = 2, devoured = setOf(JOE, KATE))
+        // the marker passes to seat 0, so the devoured seat 1 comes next
+        val first = engine.run(start, mutableListOf())
+        first.awaiting?.seat shouldBe 0
+
+        val next = first.play(SetSliders(0, SliderPositions(0, 0, 0))).first
+        next.awaiting shouldBe SliderPrompt(2, SliderPositions(0, 0, 0), maxStops = 2)
+    }
+
+    @Test
     fun `a seat that is out for good is skipped by the First Player marker`() {
         val start = TestGames.state(
             investigators = listOf(investigator(), investigator().copy(devoured = true), investigator()),
